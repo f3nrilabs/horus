@@ -1,0 +1,6 @@
+# Everything deploys to Linux: keep LF everywhere.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.ttf binary
