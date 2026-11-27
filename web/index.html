@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Horus — brand impersonation monitor · f3nri</title>
+  <meta name="description" content="Horus watches certificate transparency logs and newly registered domains for lookalikes of your brand, verifies every candidate live, and alerts with evidence. An f3nri product.">
+  <meta name="theme-color" content="#0B0710">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Horus — brand impersonation monitor">
+  <meta property="og:description" content="Lookalike domains, caught with an evidence chain. Watch CT logs and newly registered domains, verify live, classify deterministically, alert with proof.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;800&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="index.html" aria-label="Horus home">
+        <img src="assets/img/eye.svg" alt="" width="32" height="32">
+        <span class="wordmark">horus<span class="wordmark-u">_</span></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#how">How it works</a>
+        <a href="#evidence">Evidence</a>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="link-quiet header-signin" href="app.html#/login">Sign in</a>
+        <a class="btn btn-primary btn-sm" href="app.html">Open the dashboard</a>
+
+        <details class="menu">
+          <summary aria-label="Open menu">
+            <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          </summary>
+          <div class="menu-panel">
+            <a href="#how">How it works</a>
+            <a href="#evidence">Evidence</a>
+            <a href="#features">Features</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#faq">FAQ</a>
+            <a href="app.html#/login">Sign in</a>
+            <a class="menu-cta" href="app.html">Open the dashboard</a>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="aurora" aria-hidden="true">
+        <span class="blob blob-ember"></span>
+        <span class="blob blob-amber"></span>
+        <span class="blob blob-gold"></span>
+        <span class="hero-grid-lines"></span>
+      </div>
+
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">f3nri / brand impersonation monitor</p>
+          <h1>Watch the<br><span class="grad">lookalikes.</span><br>Keep the proof.</h1>
+          <p class="lede">
+            Horus watches certificate transparency logs and newly registered domains for
+            typosquats, homoglyphs and lookalikes of your brand. Every candidate is verified
+            live, scored against one deterministic matrix, and sent to you with the evidence.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="app.html">
+              Open the dashboard
+              <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="#how">Read the pipeline</a>
+          </div>
+          <ul class="hero-tags" aria-label="Product properties">
+            <li>CT + NRD sources</li>
+            <li>Deterministic scoring</li>
+            <li>Self-hostable</li>
+          </ul>
+        </div>
+
+        <figure class="hero-figure">
+          <div class="instrument">
+            <svg class="instrument-svg" viewBox="0 0 520 520" role="img" aria-label="Pipeline diagram: watch, verify, classify and alert arranged around the Horus eye">
+              <defs>
+                <radialGradient id="hero-horus-iris" cx="38%" cy="30%" r="72%">
+                  <stop offset="0%" stop-color="#FFB25E"/>
+                  <stop offset="100%" stop-color="#FF6A3D"/>
+                </radialGradient>
+              </defs>
+              <circle cx="260" cy="260" r="250" fill="none" stroke="#2A2135"/>
+              <circle cx="260" cy="260" r="250" fill="none" stroke="#FF6A3D" stroke-opacity=".35" stroke-dasharray="2 16"/>
+              <circle cx="260" cy="260" r="196" fill="none" stroke="#2A2135" stroke-dasharray="1 9"/>
+              <circle cx="260" cy="260" r="148" fill="none" stroke="#2A2135"/>
+              <path d="M260 0v34M260 486v34M0 260h34M486 260h34" stroke="#E8A33D" stroke-width="1.5" opacity=".55"/>
+              <path d="M260 88v22M260 410v22M88 260h22M410 260h22" stroke="#FF6A3D" stroke-width="2"/>
+              <g transform="translate(132 132) scale(2)">
+                <path d="M10 48C30 12 98 12 118 48" fill="none" stroke="#E8A33D" stroke-width="1.2" stroke-linecap="round"/>
+                <path d="M6 64C30 34 98 34 122 64" fill="none" stroke="#EDE6F2" stroke-width="1.2" stroke-linecap="round"/>
+                <path d="M6 64C30 94 98 94 122 64" fill="none" stroke="#EDE6F2" stroke-width="1.2" stroke-linecap="round"/>
+                <circle cx="64" cy="64" r="22" fill="url(#hero-horus-iris)"/>
+                <circle cx="64" cy="64" r="8.5" fill="#0B0710"/>
+                <circle cx="57" cy="57" r="3.2" fill="#EDE6F2"/>
+              </g>
+            </svg>
+            <span class="instrument-label l-top"><b>01</b> Watch</span>
+            <span class="instrument-label l-right"><b>02</b> Verify</span>
+            <span class="instrument-label l-bottom"><b>03</b> Classify</span>
+            <span class="instrument-label l-left"><b>04</b> Alert</span>
+          </div>
+          <figcaption>
+            <span class="caption-mark" aria-hidden="true"></span>
+            The pipeline, in order. Nothing is scored until it has been observed.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <div class="strip">
+      <div class="shell">
+        <ul aria-label="Sources and outputs">
+          <li>Certificate transparency</li>
+          <li>Newly registered domains</li>
+          <li>DNS</li>
+          <li>HTTP</li>
+          <li>Screenshots</li>
+          <li>Evidence matrix</li>
+          <li>Telegram</li>
+          <li>Webhook</li>
+        </ul>
+      </div>
+    </div>
+
+    <section class="section" id="how">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <p class="kicker">01 / Pipeline</p>
+            <h2>Four steps. Each one traceable.</h2>
+          </div>
+          <p class="section-intro">
+            Horus does not run a demo scan. The pipeline below is the product:
+            sources in, observations recorded, evidence out.
+          </p>
+        </div>
+
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num">01</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke-linecap="round"/></svg>
+            </span>
+            <h3>Watch</h3>
+            <p>
+              Certificate transparency logs are polled every 15 minutes per brand.
+              The daily new-domain feed is filtered against every keyword set.
+            </p>
+            <ul>
+              <li>crt.sh certificates</li>
+              <li>NRD daily feed</li>
+              <li>Permutation engine</li>
+            </ul>
+          </li>
+
+          <li class="step">
+            <span class="step-num">02</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2.5 20 6v6.2c0 4.5-3.2 7.6-8 9.3-4.8-1.7-8-4.8-8-9.3V6l8-3.5Z" stroke-linejoin="round"/><path d="m8.4 12.1 2.5 2.5 4.7-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <h3>Verify</h3>
+            <p>
+              DNS over 1.1.1.1, then one plain HTTP GET with a five-second timeout.
+              Title, status and IP set are recorded. No JavaScript, no forms.
+            </p>
+            <ul>
+              <li>DNS A / AAAA</li>
+              <li>HTTP status + title</li>
+              <li>SSRF guard</li>
+            </ul>
+          </li>
+
+          <li class="step">
+            <span class="step-num">03</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M6.5 6.5h.01M17.5 6.5h.01M6.5 17.5h.01M17.5 17.5h.01" stroke-linecap="round"/></svg>
+            </span>
+            <h3>Classify</h3>
+            <p>
+              One rule set decides the score: permutation type, live response, keyword in
+              title, TLD risk, TLS recency, content similarity. Same evidence, same score.
+            </p>
+            <ul>
+              <li>Named score factors</li>
+              <li>0 to 100, deterministic</li>
+              <li>No opaque model</li>
+            </ul>
+          </li>
+
+          <li class="step">
+            <span class="step-num">04</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8.5a6 6 0 1 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 14.5 18 8.5Z" stroke-linejoin="round"/><path d="M9.5 19.5a2.6 2.6 0 0 0 5 0" stroke-linecap="round"/></svg>
+            </span>
+            <h3>Alert</h3>
+            <p>
+              Candidates at 50 or above reach Telegram or your webhook with the domain,
+              the score, the top three reasons and a link to the evidence.
+            </p>
+            <ul>
+              <li>One alert per domain / 24h</li>
+              <li>Telegram + signed webhook</li>
+              <li>Re-alert on change only</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="evidence">
+      <div class="shell evidence-grid">
+        <div class="evidence-copy">
+          <p class="kicker">02 / Evidence matrix</p>
+          <h2>One score. Show your work.</h2>
+          <p class="section-intro">
+            A score is only useful if you can inspect it. Every finding carries its
+            factors and the observations behind them.
+          </p>
+
+          <ul class="evidence-points">
+            <li>
+              <span class="point-index">A</span>
+              <div>
+                <h3>Named factors</h3>
+                <p>Permutation type, live response, title keyword, TLD risk, TLS recency, content similarity.</p>
+              </div>
+            </li>
+            <li>
+              <span class="point-index">B</span>
+              <div>
+                <h3>Deterministic</h3>
+                <p>The same evidence produces the same score. The rules live in the engine, not in a prompt.</p>
+              </div>
+            </li>
+            <li>
+              <span class="point-index">C</span>
+              <div>
+                <h3>Timestamped</h3>
+                <p>Every observation is recorded with the time it was made. Screenshots are kept for 90 days.</p>
+              </div>
+            </li>
+          </ul>
+
+          <p class="evidence-note">
+            A score is internal triage, not a verdict. You confirm impersonation, or mark a
+            candidate benign and never see it again.
+          </p>
+        </div>
+
+        <figure class="matrix-demo">
+          <div class="matrix-head">
+            <span class="tag tag-example">Illustrative example</span>
+            <span class="micro">Not a live result</span>
+          </div>
+
+          <div class="matrix-id">
+            <span class="domain">login-examp1e.example</span>
+            <span class="pill pill-new">new</span>
+          </div>
+          <p class="matrix-sub">Example Bank (fictional brand) · First seen 24 Nov 2026, 06:10 UTC</p>
+
+          <div class="score-strip">
+            <div class="score-value">82<span>/100</span></div>
+            <div class="score-track" role="img" aria-label="Example score: 82 out of 100">
+              <span style="width:82%"></span>
+            </div>
+            <span class="score-label">score</span>
+          </div>
+
+          <div class="matrix-columns">
+            <div>
+              <h3 class="micro-label">Score factors</h3>
+              <ul class="factors">
+                <li class="factor">
+                  <span>Permutation type <span class="factor-note">homoglyph</span></span><span class="factor-val">+30</span>
+                  <span class="factor-bar"><span style="width:100%"></span></span>
+                </li>
+                <li class="factor">
+                  <span>Brand keyword in domain</span><span class="factor-val">0</span>
+                  <span class="factor-bar"><span style="width:0"></span></span>
+                </li>
+                <li class="factor">
+                  <span>DNS resolves</span><span class="factor-val">+10</span>
+                  <span class="factor-bar"><span style="width:33%"></span></span>
+                </li>
+                <li class="factor">
+                  <span>Live HTTP 200</span><span class="factor-val">+15</span>
+                  <span class="factor-bar"><span style="width:50%"></span></span>
+                </li>
+                <li class="factor">
+                  <span>Brand keyword in title</span><span class="factor-val">+15</span>
+                  <span class="factor-bar"><span style="width:50%"></span></span>
+                </li>
+                <li class="factor">
+                  <span>TLD risk <span class="factor-note">reserved .example</span></span><span class="factor-val">0</span>
+                  <span class="factor-bar"><span style="width:0"></span></span>
+                </li>
+                <li class="factor">
+                  <span>TLS issued 6 days ago</span><span class="factor-val">+8</span>
+                  <span class="factor-bar"><span style="width:27%"></span></span>
+                </li>
+                <li class="factor">
+                  <span>Content similarity <span class="factor-note">40% word overlap</span></span><span class="factor-val">+4</span>
+                  <span class="factor-bar"><span style="width:13%"></span></span>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 class="micro-label">Evidence chain</h3>
+              <ol class="mini-timeline">
+                <li>
+                  <span class="timeline-kicker">NRD</span>
+                  <p>Domain present in the daily new-registration feed.</p>
+                  <time>24 Nov 2026, 06:10 UTC</time>
+                </li>
+                <li>
+                  <span class="timeline-kicker">CT</span>
+                  <p>Certificate logged for the domain.</p>
+                  <time>24 Nov 2026, 09:12 UTC</time>
+                </li>
+                <li>
+                  <span class="timeline-kicker">DNS</span>
+                  <p class="mono-line">A 203.0.113.24 · documentation range</p>
+                  <time>24 Nov 2026, 09:14 UTC</time>
+                </li>
+                <li>
+                  <span class="timeline-kicker">HTTP</span>
+                  <p class="mono-line">200 · title “Example Bank — Sign in”</p>
+                  <time>24 Nov 2026, 09:14 UTC</time>
+                </li>
+                <li>
+                  <span class="timeline-kicker">CONTENT</span>
+                  <p>40% word overlap with the official page.</p>
+                  <time>24 Nov 2026, 09:14 UTC</time>
+                </li>
+                <li>
+                  <span class="timeline-kicker">SHOT</span>
+                  <p>Screenshot captured. 90-day retention.</p>
+                  <time>24 Nov 2026, 09:15 UTC</time>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <figcaption class="matrix-caption">
+            Static example built to explain the matrix. It is not a scan result and not taken
+            from a customer account. Horus does not show simulated findings in the product.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <p class="kicker">03 / Capabilities</p>
+            <h2>Built for people who have to act.</h2>
+          </div>
+          <p class="section-intro">
+            An alert is the start of a decision: block, report, file, or ignore.
+            Horus is built to make that decision defensible.
+          </p>
+        </div>
+
+        <div class="features">
+          <article class="feature feature-wide">
+            <span class="feature-index" aria-hidden="true">01</span>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6h6M14 6h6M4 12h10M18 12h2M4 18h4M12 18h8" stroke-linecap="round"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+            </span>
+            <h3>An evidence chain, not a black box</h3>
+            <p>
+              Every finding keeps what was observed and when: the CT record, DNS answers,
+              HTTP status and title, and a screenshot when the score warrants it. Timestamps
+              are UTC. Evidence files are retained for 90 days; the finding stays.
+            </p>
+            <p class="feature-meta"><span>dns</span><span>http</span><span>ct</span><span>nrd</span><span>content</span><span>screenshot</span></p>
+          </article>
+
+          <article class="feature">
+            <span class="feature-index" aria-hidden="true">02</span>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z" stroke-linejoin="round"/><path d="m5 5 14 14" stroke-linecap="round"/></svg>
+            </span>
+            <h3>False-positive control</h3>
+            <p>
+              Mark a candidate benign once and the domain is allowlisted. It is never
+              alerted again. No retraining, no hidden model, no repeated noise.
+            </p>
+            <p class="feature-meta"><span>allowlist</span><span>benign → never again</span></p>
+          </article>
+
+          <article class="feature">
+            <span class="feature-index" aria-hidden="true">03</span>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01" stroke-linecap="round"/></svg>
+            </span>
+            <h3>One binary, one database</h3>
+            <p>
+              A single Go binary and one SQLite file. systemd units, no runtime
+              dependencies, no container required. Self-host it behind your own nginx.
+            </p>
+            <p class="feature-meta"><span>Go</span><span>SQLite</span><span>AGPL-3.0</span></p>
+          </article>
+
+          <article class="feature feature-wide">
+            <span class="feature-index" aria-hidden="true">04</span>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v11m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke-linecap="round"/></svg>
+            </span>
+            <h3>IOC export for the next step</h3>
+            <p>
+              Export a brand's findings as CSV or JSON for registrar abuse reports and
+              UDRP filings. Domains, scores, timestamps, IPs, registrar and TLS issuer
+              travel together. Horus never contacts third parties on your behalf.
+            </p>
+            <p class="feature-meta"><span>CSV</span><span>JSON</span><span>per brand</span></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <p class="kicker">04 / Pricing</p>
+            <h2>Free during beta.</h2>
+          </div>
+          <p class="section-intro">
+            No card. No trial clock. No demo mode with invented numbers.
+            Beta is a real service with real limits, stated below.
+          </p>
+        </div>
+
+        <div class="pricing-card">
+          <div class="price-side">
+            <p class="micro-label">Horus beta</p>
+            <p class="price">Free</p>
+            <p class="price-sub">
+              Full pipeline: collection, verification, scoring, evidence, alerts and IOC export.
+            </p>
+            <div class="price-actions">
+              <a class="btn btn-primary" href="app.html#/register">Create an account</a>
+              <a class="btn btn-ghost" href="app.html#/login">Sign in</a>
+            </div>
+            <p class="price-fine">
+              After beta, pricing is not set. It will be published before anything is charged.
+            </p>
+          </div>
+
+          <div class="beta-side">
+            <h3 class="micro-label">What beta means</h3>
+            <ul class="beta-list">
+              <li>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>The engine scans real sources and stores real evidence. Every number in the dashboard comes from a scan.</span>
+              </li>
+              <li>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Accounts can monitor up to five brands. That is an MVP limit, not a pricing trick.</span>
+              </li>
+              <li>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>The API and UI may change. Breaking changes are noted in the repository.</span>
+              </li>
+              <li>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>No billing is enabled. Existing accounts will be told before a price applies.</span>
+              </li>
+              <li>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>No uptime SLA. If the engine is unreachable, the dashboard says so instead of showing stale data.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="shell faq-grid">
+        <div class="faq-intro">
+          <p class="kicker">05 / Questions</p>
+          <h2>Plain answers.</h2>
+          <p class="section-intro">
+            Horus is deliberately narrow. If something is out of scope, it is
+            listed as out of scope.
+          </p>
+          <p class="faq-contact">
+            Still unsure? Read the <a href="https://github.com/f3nrilabs/horus" rel="noopener">source</a>
+            or <a href="https://f3nri.com" rel="noopener">contact f3nri</a>.
+          </p>
+        </div>
+
+        <div class="faq">
+          <details open>
+            <summary>
+              <span>Is Horus an enterprise DRP platform?</span>
+              <span class="pm" aria-hidden="true"></span>
+            </summary>
+            <div class="answer">
+              <p>
+                No. Horus is a domain-impersonation monitor. It watches domain sources,
+                verifies candidates, scores them and sends you the evidence.
+              </p>
+              <p>
+                It does not take down domains, file complaints for you, monitor social
+                accounts, or replace a digital risk protection platform. Those are
+                different jobs, done by different teams.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span>Where does the data live?</span>
+              <span class="pm" aria-hidden="true"></span>
+            </summary>
+            <div class="answer">
+              <p>
+                In the engine's SQLite database and its evidence storage, on the server
+                that runs Horus. Evidence files are deleted after 90 days; findings remain.
+                If you self-host, that is your server and nowhere else.
+              </p>
+              <p>
+                Aggregate counters are available on a public endpoint without brand names
+                or account data. The site loads web fonts from Google Fonts and runs no
+                analytics or advertising scripts.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span>How fast are alerts?</span>
+              <span class="pm" aria-hidden="true"></span>
+            </summary>
+            <div class="answer">
+              <p>
+                Certificate transparency is polled every 15 minutes per brand. The
+                new-domain feed runs daily at 06:10 UTC. Verification starts after
+                collection, and a candidate can only alert after it has been verified
+                and scored.
+              </p>
+              <p>
+                So the delay is bounded by the collection interval plus verification
+                time. It is not a real-time feed, and Horus does not claim to be one.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span>Can I self-host it?</span>
+              <span class="pm" aria-hidden="true"></span>
+            </summary>
+            <div class="answer">
+              <p>
+                Yes. The engine is a single Go binary with SQLite. The source is AGPL-3.0.
+                The repository ships systemd units and an nginx snippet. You need a Linux
+                host, a domain, and a TLS certificate.
+              </p>
+              <p>
+                The static site you are reading is buildless: HTML, CSS and vanilla
+                JavaScript. There is no bundler and no node_modules.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span>Does Horus take domains down or contact registrars?</span>
+              <span class="pm" aria-hidden="true"></span>
+            </summary>
+            <div class="answer">
+              <p>
+                No. Horus collects public evidence and exports it. You decide whether to
+                block, report, or file. Horus never contacts third parties on your behalf,
+                and it performs no counter-measures.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span>What happens when I mark something benign?</span>
+              <span class="pm" aria-hidden="true"></span>
+            </summary>
+            <div class="answer">
+              <p>
+                The domain is added to your allowlist and is never alerted again. There is
+                no model to retrain and no review queue to clear. The decision is recorded
+                on the finding and stays visible in the evidence chain.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span>Does the verifier execute JavaScript or bypass protections?</span>
+              <span class="pm" aria-hidden="true"></span>
+            </summary>
+            <div class="answer">
+              <p>
+                No. Verification is one public GET with an honest user agent, a five-second
+                timeout, and at most three redirects. It does not execute JavaScript, submit
+                forms, probe credentials, or bypass WAFs. Private, loopback, link-local and
+                metadata addresses are refused.
+              </p>
+              <p>
+                Screenshots, when enabled, are taken through Cloudflare URL Scanner and only
+                for candidates scoring 50 or above.
+              </p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="shell cta-inner">
+        <div>
+          <p class="kicker">Start with one brand</p>
+          <h2>See what the logs see.</h2>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="app.html#/register">Create an account</a>
+          <a class="btn btn-ghost" href="app.html">Open the dashboard</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="Horus home">
+            <img src="assets/img/eye.svg" alt="" width="30" height="30">
+            <span class="wordmark">horus<span class="wordmark-u">_</span></span>
+          </a>
+          <p>
+            Brand-impersonation monitoring with an evidence chain.
+            Domain sources in, verifiable findings out.
+          </p>
+          <a class="f3nri-link" href="https://f3nri.com" rel="noopener">
+            an f3nri product
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+
+        <nav class="footer-col" aria-label="Product">
+          <h3>Product</h3>
+          <a href="app.html">Dashboard</a>
+          <a href="#how">How it works</a>
+          <a href="#evidence">Evidence</a>
+          <a href="#pricing">Pricing</a>
+        </nav>
+
+        <nav class="footer-col" aria-label="Source">
+          <h3>Source</h3>
+          <a href="https://github.com/f3nrilabs/horus" rel="noopener">GitHub</a>
+          <a href="https://www.gnu.org/licenses/agpl-3.0.html" rel="noopener">AGPL-3.0</a>
+          <a href="#faq">Self-hosting FAQ</a>
+        </nav>
+
+        <nav class="footer-col" aria-label="f3nri">
+          <h3>f3nri</h3>
+          <a href="https://f3nri.com" rel="noopener">f3nri.com</a>
+          <a href="https://f3nri.com" rel="noopener">research · tools · intel</a>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 f3nri · Horus is a monitor, not a takedown service.</span>
+        <span>No analytics scripts. Built buildless.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var menu = document.querySelector('.menu');
+      if (!menu) return;
+      menu.addEventListener('click', function (event) {
+        if (event.target.closest('a')) menu.removeAttribute('open');
+      });
+    })();
+  </script>
+</body>
+</html>

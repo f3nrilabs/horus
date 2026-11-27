@@ -1,0 +1,165 @@
+package collect
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"sync"
+	"time"
+)
+
+// crtshUserAgent is the honest user agent used for certificate-transparency
+// polling (PRD §7.5: honest UA with contact URL).
+const crtshUserAgent = "Horus/2.0 (+https://f3nri.com/products/horus)"
+
+// CTEntry is one certificate-log row returned by crt.sh's JSON output.
+type CTEntry struct {
+	IssuerName     string `json:"issuer_name"`
+	CommonName     string `json:"common_name"`
+	NameValue      string `json:"name_value"`
+	EntryTimestamp string `json:"entry_timestamp"`
+	NotBefore      string `json:"not_before"`
+}
+
+// CTCandidate is a domain observed in the CT log, already tagged with the
+// permutation kind it matches for a given brand.
+type CTCandidate struct {
+	Domain     string
+	Kind       string
+	IssuerName string
+	EntryTime  string // RFC3339, empty if unknown
+	NotBefore  string // RFC3339, empty if unknown
+}
+
+// CRTClient polls crt.sh for brand-substring matches with a per-(brand, hour)
+// result cache, exponential backoff on 5xx, and at most one request in flight.
+type CRTClient struct {
+	base string
+	http *http.Client
+
+	flight sync.Mutex // serializes requests: at most one in flight
+	mu     sync.Mutex // guards cache
+	cache  map[string]crtCacheEntry
+}
+
+type crtCacheEntry struct {
+	hour    string
+	entries []CTEntry
+}
+
+// NewCRTClient returns a client polling the default crt.sh endpoint.
+func NewCRTClient() *CRTClient {
+	return &CRTClient{
+		base:  "https://crt.sh",
+		http:  &http.Client{Timeout: 45 * time.Second},
+		cache: make(map[string]crtCacheEntry),
+	}
+}
+
+// hourBucket returns the current UTC hour bucket used as the cache boundary.
+func hourBucket(t time.Time) string {
+	return t.UTC().Format("2006-01-02T15")
+}
+
+// Query returns CT entries whose common name / SANs contain keyword (a
+// substring). Results are cached for the remainder of the current hour.
+func (c *CRTClient) Query(ctx context.Context, brandID int64, keyword string) ([]CTEntry, error) {
+	key := fmt.Sprintf("%d|%s", brandID, keyword)
+	now := time.Now()
+
+	c.mu.Lock()
+	if e, ok := c.cache[key]; ok && e.hour == hourBucket(now) {
+		entries := e.entries
+		c.mu.Unlock()
+		return entries, nil
+	}
+	c.mu.Unlock()
+
+	// At most one request in flight at a time.
+	c.flight.Lock()
+	defer c.flight.Unlock()
+
+	// Another goroutine may have filled the cache while we waited.
+	c.mu.Lock()
+	if e, ok := c.cache[key]; ok && e.hour == hourBucket(now) {
+		entries := e.entries
+		c.mu.Unlock()
+		return entries, nil
+	}
+	c.mu.Unlock()
+
+	entries, err := c.fetch(ctx, keyword)
+	if err != nil {
+		return nil, err
+	}
+
+	c.mu.Lock()
+	c.cache[key] = crtCacheEntry{hour: hourBucket(time.Now()), entries: entries}
+	c.mu.Unlock()
+	return entries, nil
+}
+
+// fetch performs the HTTP request with exponential backoff on 5xx and
+// transient network errors.
+func (c *CRTClient) fetch(ctx context.Context, keyword string) ([]CTEntry, error) {
+	q := "%" + keyword + "%"
+	u := c.base + "/?q=" + url.QueryEscape(q) + "&output=json"
+
+	backoff := 2 * time.Second
+	for attempt := 0; attempt < 5; attempt++ {
+		entries, retry, err := c.once(ctx, u)
+		if err == nil {
+			return entries, nil
+		}
+		if !retry {
+			return nil, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(backoff):
+		}
+		backoff *= 2
+	}
+	return nil, fmt.Errorf("crt.sh: giving up after 5 attempts: %w", ctx.Err())
+}
+
+// once performs a single request. retry is true when a backoff retry is
+// warranted (5xx or transient network error).
+func (c *CRTClient) once(ctx context.Context, u string) ([]CTEntry, bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, false, err
+	}
+	req.Header.Set("User-Agent", crtshUserAgent)
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, true, err
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
+	if err != nil {
+		return nil, true, err
+	}
+
+	switch {
+	case resp.StatusCode >= 200 && resp.StatusCode < 300:
+		var entries []CTEntry
+		if err := json.Unmarshal(body, &entries); err != nil {
+			// crt.sh can return an empty body or a plain-text note instead of
+			// JSON; treat as no results rather than a hard failure.
+			return nil, false, fmt.Errorf("crt.sh: decode response: %w", err)
+		}
+		return entries, false, nil
+	case resp.StatusCode >= 500:
+		return nil, true, fmt.Errorf("crt.sh: status %d", resp.StatusCode)
+	default:
+		return nil, false, fmt.Errorf("crt.sh: status %d", resp.StatusCode)
+	}
+}

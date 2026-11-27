@@ -1,0 +1,21 @@
+# build artifacts
+horusd
+horusd.exe
+engine/bin/
+*.test
+
+# local state (never commit a database or evidence)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+evidence/
+
+# secrets never live in the repo (env lives on the VPS, root-only)
+.env
+*.env
+!*.example.env
+
+# os noise
+.DS_Store
+Thumbs.db

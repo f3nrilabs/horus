@@ -1,0 +1,39 @@
+# horus2.service — Horus v2 engine: JSON API on 127.0.0.1:8095 + in-process
+# scheduler (CT poll every 15 min, NRD daily 06:10 UTC).
+#
+# Install:
+#   useradd --system --home-dir /var/lib/horus2 --shell /usr/sbin/nologin horus
+#   install -d -o horus -g horus /var/lib/horus2 /var/lib/horus2/evidence /opt/horus2/bin
+#   chown root:horus /etc/horus2/horus.env && chmod 640 /etc/horus2/horus.env
+#   install -o horus -g horus -m 755 horusd /opt/horus2/bin/horusd
+#   install -m 644 horus2.service /etc/systemd/system/horus2.service
+#   systemctl daemon-reload && systemctl enable --now horus2
+#
+# One-time schema: /opt/horus2/bin/horusd migrate
+
+[Unit]
+Description=Horus v2 — brand impersonation monitor (f3nri product)
+After=network.target
+
+[Service]
+Type=simple
+User=horus
+Group=horus
+WorkingDirectory=/var/lib/horus2
+EnvironmentFile=/etc/horus2/horus.env
+ExecStart=/opt/horus2/bin/horusd serve
+ExecStartPre=/opt/horus2/bin/horusd migrate
+Restart=always
+RestartSec=5
+# hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/horus2
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

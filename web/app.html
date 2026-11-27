@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — Horus</title>
+  <meta name="description" content="Horus brand-impersonation dashboard: candidates, evidence, brands, alerts and IOC export.">
+  <meta name="theme-color" content="#0B0710">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;800&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-mode="boot">
+  <a class="skip-link" href="#view">Skip to content</a>
+
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="i-eye-iris" cx="38%" cy="30%" r="72%">
+        <stop offset="0%" stop-color="#FFB25E"/>
+        <stop offset="100%" stop-color="#FF6A3D"/>
+      </radialGradient>
+    </defs>
+    <symbol id="i-eye" viewBox="0 0 128 128">
+      <path d="M10 48C30 12 98 12 118 48" fill="none" stroke="#E8A33D" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M6 64C30 34 98 34 122 64" fill="none" stroke="#EDE6F2" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M6 64C30 94 98 94 122 64" fill="none" stroke="#EDE6F2" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="64" cy="64" r="22" fill="url(#i-eye-iris)"/>
+      <circle cx="64" cy="64" r="8.5" fill="#0B0710"/>
+      <circle cx="57" cy="57" r="3.2" fill="#EDE6F2"/>
+    </symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/>
+    </symbol>
+    <symbol id="i-findings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 5.5h11M9 12h11M9 18.5h7"/><circle cx="4.5" cy="5.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18.5" r="1.2" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 11.2V4.5a1 1 0 0 1 1-1h6.7a1 1 0 0 1 .7.3l8 8a1 1 0 0 1 0 1.4l-6.7 6.7a1 1 0 0 1-1.4 0l-8-8a1 1 0 0 1-.3-.7Z"/><circle cx="8" cy="8" r="1.4"/>
+    </symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m20.5 3.5-7.2 17-2.9-7-7-2.8 17.1-7.2Z"/><path d="M10.4 13.5 20.5 3.5"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="m6 6 12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 11.5a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6.5h-6.5"/>
+    </symbol>
+    <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18.5 14v5a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5h5"/>
+    </symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15"/><path d="M10 8l-4 4 4 4M6 12h10"/>
+    </symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 12H4M10 6l-6 6 6 6"/>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12h16M14 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m4.5 12.5 5 5 10-11"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="m6 6 12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8.5" y="8.5" width="12" height="12" rx="1.6"/><path d="M15.5 5.5v-1a1 1 0 0 0-1-1h-10a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3.5v11M12 14.5l4-4M12 14.5l-4-4"/><path d="M4 16.5v3a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-3"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 6.5h15M9 6.5V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 6.5l.8 13a1 1 0 0 0 1 1h7.4a1 1 0 0 0 1-1l.8-13"/><path d="M10 10v7M14 10v7"/>
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15.5 4.5 19.5 8.5 8 20H4v-4L15.5 4.5Z"/><path d="m13 7 4 4"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M9 5v14M15 5v14"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <path d="M7 4.5 19 12 7 19.5v-15Z"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3.5 21.5 20h-19L12 3.5Z"/><path d="M12 9v5M12 17.2v.1"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+    </symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7.5h3l1.5-2h7l1.5 2h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12.5" r="3.2"/>
+    </symbol>
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 1 0 13 4.6l-1.7 1.7"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 1 0 11 19.4l1.7-1.7"/>
+    </symbol>
+    <symbol id="i-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>
+    </symbol>
+  </svg>
+
+  <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Horus dashboard navigation">
+      <div class="sidebar-head">
+        <a class="brand" href="#/overview" aria-label="Horus dashboard home">
+          <svg class="brand-eye" viewBox="0 0 128 128" aria-hidden="true"><use href="#i-eye"/></svg>
+          <span class="wordmark">horus<span class="wordmark-u">_</span></span>
+        </a>
+        <button class="icon-btn sidebar-close" id="nav-close" type="button" aria-label="Close navigation">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Monitor">
+        <p class="nav-section">Monitor</p>
+        <a class="nav-link" href="#/overview" data-nav="overview">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg>
+          <span>Overview</span>
+        </a>
+        <a class="nav-link" href="#/findings" data-nav="findings">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-findings"/></svg>
+          <span>Findings</span>
+        </a>
+        <a class="nav-link" href="#/brands" data-nav="brands">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tag"/></svg>
+          <span>Brands</span>
+        </a>
+        <a class="nav-link" href="#/channels" data-nav="channels">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-send"/></svg>
+          <span>Channels</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="account">
+          <span class="account-label">Signed in as</span>
+          <span class="account-email" id="account-email">—</span>
+        </div>
+        <button class="nav-link nav-button" id="logout-btn" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-logout"/></svg>
+          <span>Sign out</span>
+        </button>
+        <a class="sidebar-product" href="https://f3nri.com" rel="noopener">
+          an f3nri product
+          <svg class="icon icon-12" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg>
+        </a>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Open navigation">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+
+        <div class="topbar-title">
+          <span class="crumb mono" id="crumb">HORUS</span>
+          <span class="page-title" id="page-title">Overview</span>
+        </div>
+
+        <div class="topbar-actions">
+          <a class="topbar-link" href="index.html" aria-label="Open the product site">
+            <span>Site</span>
+            <svg class="icon icon-12" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg>
+          </a>
+          <button class="icon-btn" id="refresh-btn" type="button" aria-label="Refresh data" title="Refresh data">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main id="view" tabindex="-1" aria-live="off">
+        <div class="boot">
+          <div class="boot-eye">
+            <svg viewBox="0 0 128 128" aria-hidden="true"><use href="#i-eye"/></svg>
+          </div>
+          <p class="boot-wordmark">horus<span>_</span></p>
+          <p class="boot-status" role="status">Connecting to the API<span class="boot-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <div id="modal-root"></div>
+  <div id="route-announcer" class="sr-only" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">
+      <h1>JavaScript is required</h1>
+      <p>The Horus dashboard is a buildless single-page app. Enable JavaScript and reload.</p>
+    </div>
+  </noscript>
+
+  <script src="assets/js/app.js" defer></script>
+</body>
+</html>

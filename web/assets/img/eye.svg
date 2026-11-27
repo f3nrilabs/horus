@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Horus eye">
+  <rect width="128" height="128" fill="#0B0710"/>
+  <defs>
+    <radialGradient id="horus-iris" cx="38%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#FFB25E"/>
+      <stop offset="100%" stop-color="#FF6A3D"/>
+    </radialGradient>
+  </defs>
+  <path d="M10 48C30 12 98 12 118 48" fill="none" stroke="#E8A33D" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M6 64C30 34 98 34 122 64" fill="none" stroke="#EDE6F2" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M6 64C30 94 98 94 122 64" fill="none" stroke="#EDE6F2" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="64" cy="64" r="22" fill="url(#horus-iris)"/>
+  <circle cx="64" cy="64" r="8.5" fill="#0B0710"/>
+  <circle cx="57" cy="57" r="3.2" fill="#EDE6F2"/>
+</svg>

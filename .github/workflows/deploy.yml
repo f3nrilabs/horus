@@ -1,0 +1,62 @@
+# .github/workflows/deploy.yml for f3nrilabs/horus
+#
+# Repo variables (Settings > Secrets and variables > Actions > Variables):
+#   SITE       = horus            (folder name on the VPS)
+#   BUILD_DIR  = web              (the buildless site lives in web/)
+# Org secrets (already set org-wide):
+#   DEPLOY_HOST, DEPLOY_KNOWN_HOSTS, DEPLOY_SSH_KEY
+#
+# Engine (Go) is NOT deployed by this workflow: it is built on the VPS from the
+# same repo (ops/horus2.service header documents the one-time install).
+# Site deploys are frequent and atomic; engine upgrades are operator-driven.
+
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Buildless site: sanity-check the files exist before shipping.
+      - name: Check site files
+        run: |
+          test -f web/index.html
+          test -f web/app.html
+
+      - name: Ship to VPS
+        env:
+          SITE: ${{ vars.SITE }}
+          BUILD_DIR: ${{ vars.BUILD_DIR }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          : "${SITE:?set the SITE repo variable}"
+          DIR="${BUILD_DIR:-.}"
+          test -f "$DIR/index.html" || { echo "no index.html in $DIR"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          tar --exclude=.git --exclude=.github --exclude=node_modules -czf - -C "$DIR" . \
+            | ssh -o BatchMode=yes "deploy@${DEPLOY_HOST}" "deploy ${SITE} ${GITHUB_SHA}"
+
+      - name: Check the live site
+        run: |
+          sleep 3
+          curl -fsS -o /dev/null -w "horus.f3nri.com -> HTTP %{http_code}\n" https://horus.f3nri.com/
