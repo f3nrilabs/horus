@@ -65,6 +65,20 @@
     });
   }
 
+  /* ---- mobile menu: close on navigation or outside tap ---- */
+  var menu = document.querySelector(".menu");
+  if (menu) {
+    menu.addEventListener("click", function (ev) {
+      if (ev.target.closest("a")) menu.removeAttribute("open");
+    });
+    document.addEventListener("click", function (ev) {
+      if (menu.open && !menu.contains(ev.target)) menu.removeAttribute("open");
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") menu.removeAttribute("open");
+    });
+  }
+
   /* ---- scroll reveal ---- */
   var nodes = document.querySelectorAll(".reveal");
   if (nodes.length) {

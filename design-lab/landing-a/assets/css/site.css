@@ -388,41 +388,19 @@ kbd {
   left: 50%;
   top: calc(-1 * var(--spectrum-blur));
   bottom: calc(-1 * var(--spectrum-blur));
-  width: var(--spectrum-width);
+  width: 13rem;
   background: var(--spectrum-glow);
   filter: blur(var(--spectrum-blur));
   mix-blend-mode: screen;
   transform: translateX(-50%);
-  opacity: 0.4;
+  opacity: 0.45;
   animation: spectrum-idle 5s ease-in-out infinite alternate;
   will-change: transform, opacity;
 }
 
 @keyframes spectrum-idle {
-  from { opacity: 0.26; }
-  to   { opacity: 0.5; }
-}
-
-/* a thin spectrum line sweeping under the bar — visible at rest */
-.bar::after {
-  content: "";
-  position: absolute;
-  left: 9%;
-  right: 9%;
-  bottom: 4px;
-  height: 1.5px;
-  border-radius: 999px;
-  background: var(--spectrum-glow);
-  background-size: 220% 100%;
-  opacity: 0.7;
-  pointer-events: none;
-  z-index: 0;
-  animation: spectrum-sweep 7s linear infinite;
-}
-
-@keyframes spectrum-sweep {
-  0%   { background-position: 0% 50%; }
-  100% { background-position: 220% 50%; }
+  from { opacity: 0.3; }
+  to   { opacity: 0.55; }
 }
 
 .bar.is-lit .spectrum__glow {
@@ -525,6 +503,19 @@ kbd {
   border-radius: var(--radius-lg);
 }
 
+/* higher specificity than `.bar ul` */
+.bar .menu__list {
+  margin: 0;
+  padding: var(--space-6);
+  list-style: none;
+}
+
+/* anchors land below the sticky bar */
+section[id],
+.block-wrap[id] {
+  scroll-margin-top: 6.5rem;
+}
+
 .menu__contact {
   display: none;
 }
@@ -541,6 +532,37 @@ kbd {
   }
   .menu__contact {
     display: list-item;
+  }
+  .menu summary::marker {
+    content: "";
+  }
+  /* the dropdown becomes a panel anchored under the sticky bar */
+  .bar .menu__list {
+    position: fixed;
+    top: 5.4rem;
+    left: var(--gutter);
+    right: var(--gutter);
+    min-width: 0;
+    padding: 0.75rem;
+    background: #0d0913;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 30px 80px #000000a6;
+    z-index: 40;
+    gap: 2px;
+  }
+  .bar .menu__list a {
+    display: block;
+    padding: 0.8rem 0.9rem;
+    border-radius: 10px;
+    font-size: 15px;
+    transition: background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+  .bar .menu__list a:hover,
+  .bar .menu__list a:focus-visible {
+    background: #ffffff0f;
+    color: var(--page-accent);
   }
 }
 
