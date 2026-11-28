@@ -67,50 +67,7 @@
   }
 
   function initPublicStats() {
-    var root = document.querySelector('[data-public-stats]');
-    if (!root || typeof window.fetch !== 'function') return;
-
-    var brandsEl = root.querySelector('[data-stat="monitored_brands"]');
-    var candidatesEl = root.querySelector('[data-stat="candidates_seen"]');
-    var alertsEl = root.querySelector('[data-stat="alerts_sent"]');
-    var lastScanEl = root.querySelector('[data-stat="last_scan_at"]');
-    if (!brandsEl || !candidatesEl || !alertsEl || !lastScanEl) return;
-
-    var numFmt = new Intl.NumberFormat('en-US');
-
-    fetch('/api/public/stats', {
-      method: 'GET',
-      cache: 'default',
-      headers: { Accept: 'application/json' }
-    })
-      .then(function (res) {
-        if (!res.ok) return null;
-        var ct = res.headers.get('content-type') || '';
-        if (ct.indexOf('application/json') === -1) return null;
-        return res.json();
-      })
-      .then(function (data) {
-        if (!data || typeof data !== 'object') return;
-        if (
-          typeof data.monitored_brands !== 'number' ||
-          typeof data.candidates_seen !== 'number' ||
-          typeof data.alerts_sent !== 'number' ||
-          !isFinite(data.monitored_brands) ||
-          !isFinite(data.candidates_seen) ||
-          !isFinite(data.alerts_sent)
-        ) {
-          return;
-        }
-
-        brandsEl.textContent = numFmt.format(data.monitored_brands);
-        candidatesEl.textContent = numFmt.format(data.candidates_seen);
-        alertsEl.textContent = numFmt.format(data.alerts_sent);
-        lastScanEl.textContent = formatUtcTimestamp(data.last_scan_at);
-        root.hidden = false;
-      })
-      .catch(function () {
-        // Keep telemetry hidden when horusd is not serving /api/public/stats.
-      });
+    // Retired 2026-11-28: the hero no longer carries a live-telemetry panel.
   }
 
   initMenu();
