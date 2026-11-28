@@ -1,5 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Horus eye">
-  <rect width="128" height="128" fill="#0B0710"/>
   <defs>
     <radialGradient id="horus-iris" cx="38%" cy="30%" r="72%">
       <stop offset="0%" stop-color="#FFB25E"/>

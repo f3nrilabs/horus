@@ -13,44 +13,41 @@
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;800&family=Unbounded:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <div class="grain" aria-hidden="true"></div>
 
   <header class="site-header">
-    <div class="shell header-inner">
+    <div class="bar">
       <a class="brand" href="index.html" aria-label="Horus home">
         <img src="assets/img/eye.svg" alt="" width="32" height="32">
         <span class="wordmark">horus<span class="wordmark-u">_</span></span>
       </a>
 
       <nav class="site-nav" aria-label="Primary">
-        <a href="#how">How it works</a>
+        <a href="#how">Pipeline</a>
         <a href="#evidence">Evidence</a>
-        <a href="#features">Features</a>
-        <a href="#pricing">Pricing</a>
+        <a href="#scope">Scope</a>
         <a href="#faq">FAQ</a>
       </nav>
 
       <div class="header-actions">
         <a class="link-quiet header-signin" href="app.html#/login">Sign in</a>
-        <a class="btn btn-primary btn-sm" href="app.html">Open the dashboard</a>
+        <a class="btn btn-primary btn-sm" href="app.html">Open dashboard</a>
 
         <details class="menu">
-          <summary aria-label="Open menu">
+          <summary aria-label="Toggle navigation menu" aria-expanded="false">
             <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
           </summary>
           <div class="menu-panel">
-            <a href="#how">How it works</a>
+            <a href="#how">Pipeline</a>
             <a href="#evidence">Evidence</a>
-            <a href="#features">Features</a>
-            <a href="#pricing">Pricing</a>
+            <a href="#scope">Scope</a>
             <a href="#faq">FAQ</a>
             <a href="app.html#/login">Sign in</a>
-            <a class="menu-cta" href="app.html">Open the dashboard</a>
+            <a class="menu-cta" href="app.html">Open dashboard</a>
           </div>
         </details>
       </div>
@@ -59,87 +56,56 @@
 
   <main id="main">
     <section class="hero">
-      <div class="aurora" aria-hidden="true">
-        <span class="blob blob-ember"></span>
-        <span class="blob blob-amber"></span>
-        <span class="blob blob-gold"></span>
-        <span class="hero-grid-lines"></span>
-      </div>
+      <div class="hero-backdrop" aria-hidden="true"></div>
 
-      <div class="shell hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow">f3nri / brand impersonation monitor</p>
-          <h1>Watch the<br><span class="grad">lookalikes.</span><br>Keep the proof.</h1>
-          <p class="lede">
-            Horus watches certificate transparency logs and newly registered domains for
-            typosquats, homoglyphs and lookalikes of your brand. Every candidate is verified
-            live, scored against one deterministic matrix, and sent to you with the evidence.
-          </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="app.html">
-              Open the dashboard
-              <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
-            <a class="btn btn-ghost" href="#how">Read the pipeline</a>
-          </div>
-          <ul class="hero-tags" aria-label="Product properties">
-            <li>CT + NRD sources</li>
-            <li>Deterministic scoring</li>
-            <li>Self-hostable</li>
-          </ul>
+      <div class="shell hero-inner">
+        <p class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>CT + NRD · DETERMINISTIC</span>
+        </p>
+
+        <h1>Watch the <span class="accent-ember">lookalikes.</span><br>Keep the proof.</h1>
+
+        <p class="lede">
+          Horus watches certificate transparency logs and newly registered domains for
+          typosquats, homoglyphs, and lookalikes of your brand. Every candidate is verified
+          live, scored against one deterministic matrix, and delivered with its evidence chain.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="app.html">
+            Open dashboard
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#how">Read the pipeline</a>
         </div>
 
-        <figure class="hero-figure">
-          <div class="instrument">
-            <svg class="instrument-svg" viewBox="0 0 520 520" role="img" aria-label="Pipeline diagram: watch, verify, classify and alert arranged around the Horus eye">
-              <defs>
-                <radialGradient id="hero-horus-iris" cx="38%" cy="30%" r="72%">
-                  <stop offset="0%" stop-color="#FFB25E"/>
-                  <stop offset="100%" stop-color="#FF6A3D"/>
-                </radialGradient>
-              </defs>
-              <circle cx="260" cy="260" r="250" fill="none" stroke="#2A2135"/>
-              <circle cx="260" cy="260" r="250" fill="none" stroke="#FF6A3D" stroke-opacity=".35" stroke-dasharray="2 16"/>
-              <circle cx="260" cy="260" r="196" fill="none" stroke="#2A2135" stroke-dasharray="1 9"/>
-              <circle cx="260" cy="260" r="148" fill="none" stroke="#2A2135"/>
-              <path d="M260 0v34M260 486v34M0 260h34M486 260h34" stroke="#E8A33D" stroke-width="1.5" opacity=".55"/>
-              <path d="M260 88v22M260 410v22M88 260h22M410 260h22" stroke="#FF6A3D" stroke-width="2"/>
-              <g transform="translate(132 132) scale(2)">
-                <path d="M10 48C30 12 98 12 118 48" fill="none" stroke="#E8A33D" stroke-width="1.2" stroke-linecap="round"/>
-                <path d="M6 64C30 34 98 34 122 64" fill="none" stroke="#EDE6F2" stroke-width="1.2" stroke-linecap="round"/>
-                <path d="M6 64C30 94 98 94 122 64" fill="none" stroke="#EDE6F2" stroke-width="1.2" stroke-linecap="round"/>
-                <circle cx="64" cy="64" r="22" fill="url(#hero-horus-iris)"/>
-                <circle cx="64" cy="64" r="8.5" fill="#0B0710"/>
-                <circle cx="57" cy="57" r="3.2" fill="#EDE6F2"/>
-              </g>
-            </svg>
-            <span class="instrument-label l-top"><b>01</b> Watch</span>
-            <span class="instrument-label l-right"><b>02</b> Verify</span>
-            <span class="instrument-label l-bottom"><b>03</b> Classify</span>
-            <span class="instrument-label l-left"><b>04</b> Alert</span>
+        <aside class="telemetry" data-public-stats aria-label="Live engine telemetry" hidden>
+          <div class="telemetry-head">
+            <span class="telemetry-label">Live engine telemetry</span>
+            <span class="telemetry-source">GET /api/public/stats</span>
           </div>
-          <figcaption>
-            <span class="caption-mark" aria-hidden="true"></span>
-            The pipeline, in order. Nothing is scored until it has been observed.
-          </figcaption>
-        </figure>
+          <dl class="telemetry-grid">
+            <div class="telemetry-item">
+              <dt>Monitored brands</dt>
+              <dd data-stat="monitored_brands"></dd>
+            </div>
+            <div class="telemetry-item">
+              <dt>Candidates observed</dt>
+              <dd data-stat="candidates_seen"></dd>
+            </div>
+            <div class="telemetry-item">
+              <dt>Alerts sent</dt>
+              <dd data-stat="alerts_sent"></dd>
+            </div>
+            <div class="telemetry-item">
+              <dt>Last scan UTC</dt>
+              <dd data-stat="last_scan_at"></dd>
+            </div>
+          </dl>
+        </aside>
       </div>
     </section>
-
-    <div class="strip">
-      <div class="shell">
-        <ul aria-label="Sources and outputs">
-          <li>Certificate transparency</li>
-          <li>Newly registered domains</li>
-          <li>DNS</li>
-          <li>HTTP</li>
-          <li>Screenshots</li>
-          <li>Evidence matrix</li>
-          <li>Telegram</li>
-          <li>Webhook</li>
-        </ul>
-      </div>
-    </div>
 
     <section class="section" id="how">
       <div class="shell">
@@ -156,10 +122,7 @@
 
         <ol class="steps">
           <li class="step">
-            <span class="step-num">01</span>
-            <span class="step-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke-linecap="round"/></svg>
-            </span>
+            <p class="step-label">01 · Watch</p>
             <h3>Watch</h3>
             <p>
               Certificate transparency logs are polled every 15 minutes per brand.
@@ -173,14 +136,11 @@
           </li>
 
           <li class="step">
-            <span class="step-num">02</span>
-            <span class="step-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2.5 20 6v6.2c0 4.5-3.2 7.6-8 9.3-4.8-1.7-8-4.8-8-9.3V6l8-3.5Z" stroke-linejoin="round"/><path d="m8.4 12.1 2.5 2.5 4.7-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
+            <p class="step-label">02 · Verify</p>
             <h3>Verify</h3>
             <p>
               DNS over 1.1.1.1, then one plain HTTP GET with a five-second timeout.
-              Title, status and IP set are recorded. No JavaScript, no forms.
+              Title, status, and IP set are recorded. No JavaScript, no forms.
             </p>
             <ul>
               <li>DNS A / AAAA</li>
@@ -190,10 +150,7 @@
           </li>
 
           <li class="step">
-            <span class="step-num">03</span>
-            <span class="step-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M6.5 6.5h.01M17.5 6.5h.01M6.5 17.5h.01M17.5 17.5h.01" stroke-linecap="round"/></svg>
-            </span>
+            <p class="step-label">03 · Classify</p>
             <h3>Classify</h3>
             <p>
               One rule set decides the score: permutation type, live response, keyword in
@@ -207,14 +164,11 @@
           </li>
 
           <li class="step">
-            <span class="step-num">04</span>
-            <span class="step-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8.5a6 6 0 1 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 14.5 18 8.5Z" stroke-linejoin="round"/><path d="M9.5 19.5a2.6 2.6 0 0 0 5 0" stroke-linecap="round"/></svg>
-            </span>
+            <p class="step-label">04 · Alert</p>
             <h3>Alert</h3>
             <p>
               Candidates at 50 or above reach Telegram or your webhook with the domain,
-              the score, the top three reasons and a link to the evidence.
+              the score, the top three reasons, and a link to the evidence.
             </p>
             <ul>
               <li>One alert per domain / 24h</li>
@@ -268,20 +222,20 @@
 
         <figure class="matrix-demo">
           <div class="matrix-head">
-            <span class="tag tag-example">Illustrative example</span>
+            <span class="tag">Illustrative example</span>
             <span class="micro">Not a live result</span>
           </div>
 
           <div class="matrix-id">
             <span class="domain">login-examp1e.example</span>
-            <span class="pill pill-new">new</span>
+            <span class="pill">new</span>
           </div>
           <p class="matrix-sub">Example Bank (fictional brand) · First seen 24 Nov 2026, 06:10 UTC</p>
 
           <div class="score-strip">
             <div class="score-value">82<span>/100</span></div>
             <div class="score-track" role="img" aria-label="Example score: 82 out of 100">
-              <span style="width:82%"></span>
+              <span style="width: 82%"></span>
             </div>
             <span class="score-label">score</span>
           </div>
@@ -291,36 +245,42 @@
               <h3 class="micro-label">Score factors</h3>
               <ul class="factors">
                 <li class="factor">
-                  <span>Permutation type <span class="factor-note">homoglyph</span></span><span class="factor-val">+30</span>
-                  <span class="factor-bar"><span style="width:100%"></span></span>
+                  <span>Permutation type <span class="factor-note">homoglyph</span></span>
+                  <span class="factor-val">+30</span>
+                  <span class="factor-bar"><span style="width: 100%"></span></span>
                 </li>
                 <li class="factor">
-                  <span>Brand keyword in domain</span><span class="factor-val">0</span>
-                  <span class="factor-bar"><span style="width:0"></span></span>
+                  <span>Brand keyword in domain</span>
+                  <span class="factor-val">0</span>
                 </li>
                 <li class="factor">
-                  <span>DNS resolves</span><span class="factor-val">+10</span>
-                  <span class="factor-bar"><span style="width:33%"></span></span>
+                  <span>DNS resolves</span>
+                  <span class="factor-val">+10</span>
+                  <span class="factor-bar"><span style="width: 33%"></span></span>
                 </li>
                 <li class="factor">
-                  <span>Live HTTP 200</span><span class="factor-val">+15</span>
-                  <span class="factor-bar"><span style="width:50%"></span></span>
+                  <span>Live HTTP 200</span>
+                  <span class="factor-val">+15</span>
+                  <span class="factor-bar"><span style="width: 50%"></span></span>
                 </li>
                 <li class="factor">
-                  <span>Brand keyword in title</span><span class="factor-val">+15</span>
-                  <span class="factor-bar"><span style="width:50%"></span></span>
+                  <span>Brand keyword in title</span>
+                  <span class="factor-val">+15</span>
+                  <span class="factor-bar"><span style="width: 50%"></span></span>
                 </li>
                 <li class="factor">
-                  <span>TLD risk <span class="factor-note">reserved .example</span></span><span class="factor-val">0</span>
-                  <span class="factor-bar"><span style="width:0"></span></span>
+                  <span>TLD risk <span class="factor-note">reserved .example</span></span>
+                  <span class="factor-val">0</span>
                 </li>
                 <li class="factor">
-                  <span>TLS issued 6 days ago</span><span class="factor-val">+8</span>
-                  <span class="factor-bar"><span style="width:27%"></span></span>
+                  <span>TLS issued 6 days ago</span>
+                  <span class="factor-val">+8</span>
+                  <span class="factor-bar"><span style="width: 27%"></span></span>
                 </li>
                 <li class="factor">
-                  <span>Content similarity <span class="factor-note">40% word overlap</span></span><span class="factor-val">+4</span>
-                  <span class="factor-bar"><span style="width:13%"></span></span>
+                  <span>Content similarity <span class="factor-note">40% word overlap</span></span>
+                  <span class="factor-val">+4</span>
+                  <span class="factor-bar"><span style="width: 13%"></span></span>
                 </li>
               </ul>
             </div>
@@ -331,32 +291,32 @@
                 <li>
                   <span class="timeline-kicker">NRD</span>
                   <p>Domain present in the daily new-registration feed.</p>
-                  <time>24 Nov 2026, 06:10 UTC</time>
+                  <time datetime="2026-11-24T06:10:00Z">24 Nov 2026, 06:10 UTC</time>
                 </li>
                 <li>
                   <span class="timeline-kicker">CT</span>
                   <p>Certificate logged for the domain.</p>
-                  <time>24 Nov 2026, 09:12 UTC</time>
+                  <time datetime="2026-11-24T09:12:00Z">24 Nov 2026, 09:12 UTC</time>
                 </li>
                 <li>
                   <span class="timeline-kicker">DNS</span>
                   <p class="mono-line">A 203.0.113.24 · documentation range</p>
-                  <time>24 Nov 2026, 09:14 UTC</time>
+                  <time datetime="2026-11-24T09:14:00Z">24 Nov 2026, 09:14 UTC</time>
                 </li>
                 <li>
                   <span class="timeline-kicker">HTTP</span>
-                  <p class="mono-line">200 · title “Example Bank — Sign in”</p>
-                  <time>24 Nov 2026, 09:14 UTC</time>
+                  <p class="mono-line">200 · title "Example Bank — Sign in"</p>
+                  <time datetime="2026-11-24T09:14:00Z">24 Nov 2026, 09:14 UTC</time>
                 </li>
                 <li>
                   <span class="timeline-kicker">CONTENT</span>
                   <p>40% word overlap with the official page.</p>
-                  <time>24 Nov 2026, 09:14 UTC</time>
+                  <time datetime="2026-11-24T09:14:00Z">24 Nov 2026, 09:14 UTC</time>
                 </li>
                 <li>
                   <span class="timeline-kicker">SHOT</span>
                   <p>Screenshot captured. 90-day retention.</p>
-                  <time>24 Nov 2026, 09:15 UTC</time>
+                  <time datetime="2026-11-24T09:15:00Z">24 Nov 2026, 09:15 UTC</time>
                 </li>
               </ol>
             </div>
@@ -384,117 +344,102 @@
         </div>
 
         <div class="features">
-          <article class="feature feature-wide">
-            <span class="feature-index" aria-hidden="true">01</span>
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6h6M14 6h6M4 12h10M18 12h2M4 18h4M12 18h8" stroke-linecap="round"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
-            </span>
+          <article class="feature">
             <h3>An evidence chain, not a black box</h3>
             <p>
               Every finding keeps what was observed and when: the CT record, DNS answers,
               HTTP status and title, and a screenshot when the score warrants it. Timestamps
               are UTC. Evidence files are retained for 90 days; the finding stays.
             </p>
-            <p class="feature-meta"><span>dns</span><span>http</span><span>ct</span><span>nrd</span><span>content</span><span>screenshot</span></p>
+            <p class="feature-meta">DNS · HTTP · CT · NRD · CONTENT · SCREENSHOT</p>
           </article>
 
           <article class="feature">
-            <span class="feature-index" aria-hidden="true">02</span>
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z" stroke-linejoin="round"/><path d="m5 5 14 14" stroke-linecap="round"/></svg>
-            </span>
             <h3>False-positive control</h3>
             <p>
               Mark a candidate benign once and the domain is allowlisted. It is never
               alerted again. No retraining, no hidden model, no repeated noise.
             </p>
-            <p class="feature-meta"><span>allowlist</span><span>benign → never again</span></p>
+            <p class="feature-meta">ALLOWLIST · BENIGN NEVER RE-ALERTED</p>
           </article>
 
           <article class="feature">
-            <span class="feature-index" aria-hidden="true">03</span>
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01" stroke-linecap="round"/></svg>
-            </span>
             <h3>One binary, one database</h3>
             <p>
               A single Go binary and one SQLite file. systemd units, no runtime
               dependencies, no container required. Self-host it behind your own nginx.
             </p>
-            <p class="feature-meta"><span>Go</span><span>SQLite</span><span>AGPL-3.0</span></p>
+            <p class="feature-meta">GO · SQLITE · AGPL-3.0</p>
           </article>
 
-          <article class="feature feature-wide">
-            <span class="feature-index" aria-hidden="true">04</span>
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v11m0 0 4-4m-4 4-4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke-linecap="round"/></svg>
-            </span>
+          <article class="feature">
             <h3>IOC export for the next step</h3>
             <p>
               Export a brand's findings as CSV or JSON for registrar abuse reports and
-              UDRP filings. Domains, scores, timestamps, IPs, registrar and TLS issuer
+              UDRP filings. Domains, scores, timestamps, IPs, registrar, and TLS issuer
               travel together. Horus never contacts third parties on your behalf.
             </p>
-            <p class="feature-meta"><span>CSV</span><span>JSON</span><span>per brand</span></p>
+            <p class="feature-meta">CSV · JSON · PER BRAND</p>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="section" id="pricing">
+    <section class="section" id="scope">
       <div class="shell">
         <div class="section-head">
           <div>
-            <p class="kicker">04 / Pricing</p>
-            <h2>Free during beta.</h2>
+            <p class="kicker">04 / Scope</p>
+            <h2>Beta &amp; self-hosting.</h2>
           </div>
           <p class="section-intro">
             No card. No trial clock. No demo mode with invented numbers.
-            Beta is a real service with real limits, stated below.
+            Clear capacity limits and explicit operational boundaries.
           </p>
         </div>
 
-        <div class="pricing-card">
-          <div class="price-side">
-            <p class="micro-label">Horus beta</p>
-            <p class="price">Free</p>
-            <p class="price-sub">
-              Full pipeline: collection, verification, scoring, evidence, alerts and IOC export.
+        <div class="scope-grid">
+          <article class="scope-card">
+            <p class="scope-label">01 · Beta access</p>
+            <h3>Free during beta</h3>
+            <p>
+              Full pipeline access: collection, live verification, deterministic scoring,
+              evidence retention, alerts, and IOC export.
             </p>
-            <div class="price-actions">
-              <a class="btn btn-primary" href="app.html#/register">Create an account</a>
-              <a class="btn btn-ghost" href="app.html#/login">Sign in</a>
-            </div>
-            <p class="price-fine">
-              After beta, pricing is not set. It will be published before anything is charged.
-            </p>
-          </div>
-
-          <div class="beta-side">
-            <h3 class="micro-label">What beta means</h3>
-            <ul class="beta-list">
-              <li>
-                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>The engine scans real sources and stores real evidence. Every number in the dashboard comes from a scan.</span>
-              </li>
-              <li>
-                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>Accounts can monitor up to five brands. That is an MVP limit, not a pricing trick.</span>
-              </li>
-              <li>
-                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>The API and UI may change. Breaking changes are noted in the repository.</span>
-              </li>
-              <li>
-                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>No billing is enabled. Existing accounts will be told before a price applies.</span>
-              </li>
-              <li>
-                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>No uptime SLA. If the engine is unreachable, the dashboard says so instead of showing stale data.</span>
-              </li>
+            <ul>
+              <li>5 brands per account MVP limit</li>
+              <li>No card, trial clock, or billing enabled</li>
+              <li>Real scan numbers only; offline states are explicit</li>
             </ul>
-          </div>
+          </article>
+
+          <article class="scope-card">
+            <p class="scope-label">02 · Self-hosting</p>
+            <h3>Single binary + SQLite</h3>
+            <p>
+              Run Horus on your own Linux host with zero runtime bloat and full ownership
+              of every database record and evidence artifact.
+            </p>
+            <ul>
+              <li>Single Go binary and one SQLite file</li>
+              <li>AGPL-3.0 licensed source repository</li>
+              <li>systemd units and nginx config included</li>
+            </ul>
+          </article>
+
+          <article class="scope-card">
+            <p class="scope-label">03 · Non-goals</p>
+            <h3>What Horus leaves out</h3>
+            <p>
+              Horus is a focused domain-impersonation monitor. Tasks outside observation
+              and evidence collection stay outside the engine.
+            </p>
+            <ul>
+              <li>No automated takedowns or registrar filings</li>
+              <li>No social-media or app-store monitoring</li>
+              <li>No invented demo scans or synthetic telemetry</li>
+            </ul>
+          </article>
         </div>
       </div>
     </section>
@@ -523,7 +468,7 @@
             <div class="answer">
               <p>
                 No. Horus is a domain-impersonation monitor. It watches domain sources,
-                verifies candidates, scores them and sends you the evidence.
+                verifies candidates, scores them, and sends you the evidence.
               </p>
               <p>
                 It does not take down domains, file complaints for you, monitor social
@@ -583,7 +528,7 @@
                 host, a domain, and a TLS certificate.
               </p>
               <p>
-                The static site you are reading is buildless: HTML, CSS and vanilla
+                The static site you are reading is buildless: HTML, CSS, and vanilla
                 JavaScript. There is no bundler and no node_modules.
               </p>
             </div>
@@ -626,7 +571,7 @@
               <p>
                 No. Verification is one public GET with an honest user agent, a five-second
                 timeout, and at most three redirects. It does not execute JavaScript, submit
-                forms, probe credentials, or bypass WAFs. Private, loopback, link-local and
+                forms, probe credentials, or bypass WAFs. Private, loopback, link-local, and
                 metadata addresses are refused.
               </p>
               <p>
@@ -639,15 +584,17 @@
       </div>
     </section>
 
-    <section class="cta-band">
-      <div class="shell cta-inner">
-        <div>
-          <p class="kicker">Start with one brand</p>
-          <h2>See what the logs see.</h2>
-        </div>
-        <div class="cta-actions">
-          <a class="btn btn-primary" href="app.html#/register">Create an account</a>
-          <a class="btn btn-ghost" href="app.html">Open the dashboard</a>
+    <section class="cta-wrap">
+      <div class="cta-band">
+        <div class="cta-inner">
+          <div>
+            <p class="kicker">Start with one brand</p>
+            <h2>See what the logs see.</h2>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="app.html#/register">Create an account</a>
+            <a class="btn btn-ghost" href="app.html">Open dashboard</a>
+          </div>
         </div>
       </div>
     </section>
@@ -658,7 +605,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand" href="index.html" aria-label="Horus home">
-            <img src="assets/img/eye.svg" alt="" width="30" height="30">
+            <img src="assets/img/eye.svg" alt="" width="32" height="32">
             <span class="wordmark">horus<span class="wordmark-u">_</span></span>
           </a>
           <p>
@@ -674,9 +621,9 @@
         <nav class="footer-col" aria-label="Product">
           <h3>Product</h3>
           <a href="app.html">Dashboard</a>
-          <a href="#how">How it works</a>
+          <a href="#how">Pipeline</a>
           <a href="#evidence">Evidence</a>
-          <a href="#pricing">Pricing</a>
+          <a href="#scope">Scope</a>
         </nav>
 
         <nav class="footer-col" aria-label="Source">
@@ -693,21 +640,15 @@
         </nav>
       </div>
 
+      <p class="footer-ghost" aria-hidden="true">horus<span class="footer-ghost-u">_</span></p>
+
       <div class="footer-bottom">
         <span>© 2026 f3nri · Horus is a monitor, not a takedown service.</span>
-        <span>No analytics scripts. Built buildless.</span>
+        <span>AGPL-3.0 · Buildless static site</span>
       </div>
     </div>
   </footer>
 
-  <script>
-    (function () {
-      var menu = document.querySelector('.menu');
-      if (!menu) return;
-      menu.addEventListener('click', function (event) {
-        if (event.target.closest('a')) menu.removeAttribute('open');
-      });
-    })();
-  </script>
+  <script src="assets/js/site.js" defer></script>
 </body>
 </html>

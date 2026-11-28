@@ -34,6 +34,7 @@
     pendingHash: null,
     brands: null,
     viewParams: null,
+    overviewQueue: 'all',
     renderToken: 0,
     lastRouteKey: null,
     lastHash: null
@@ -173,13 +174,18 @@
     return '<span class="pill pill-neutral">&mdash;</span>';
   }
 
-  function pageHead(kicker, title, subHtml, actionsHtml) {
+  function pageHead(kicker, title, subHtml, actionsHtml, opts) {
+    var showRefresh = !opts || opts.refresh !== false;
+    var refreshBtn = showRefresh
+      ? '<button class="btn btn-ghost btn-sm desktop-refresh" type="button" data-action="refresh-route" aria-label="Refresh data" title="Refresh data">' + icon('i-refresh') + 'Refresh</button>'
+      : '';
+    var actions = (actionsHtml || '') + refreshBtn;
     return '<div class="page-head"><div>' +
       '<p class="kicker">' + esc(kicker) + '</p>' +
       '<h1>' + esc(title) + '</h1>' +
       (subHtml ? '<p class="page-sub">' + subHtml + '</p>' : '') +
       '</div>' +
-      (actionsHtml ? '<div class="page-head-actions">' + actionsHtml + '</div>' : '') +
+      (actions ? '<div class="page-head-actions">' + actions + '</div>' : '') +
       '</div>';
   }
 
@@ -523,14 +529,14 @@
         }).join('') +
         '</div>' +
         '<div class="panel"><div class="panel-head">' + skeletonLine('130px', 'sk-line') + '</div>' +
-        '<div class="panel-body panel-body-flush">' + skeletonTable(5, 6) + '</div></div>';
+        '<div class="panel-body panel-body-flush">' + skeletonTable(5, 8) + '</div></div>';
     } else if (routeName === 'findings') {
       html = skeletonHead('MONITOR / FINDINGS', 'Findings') +
         '<div class="toolbar">' +
-        [110, 110, 140, 90].map(function (w) {
-          return '<span class="skeleton" style="height:36px;width:' + w + 'px;border-radius:8px"></span>';
+        [210, 140, 140, 110].map(function (w) {
+          return '<span class="skeleton" style="height:36px;width:' + w + 'px;border-radius:6px"></span>';
         }).join('') +
-        '</div>' + skeletonTable(7, 6);
+        '</div>' + skeletonTable(7, 8);
     } else if (routeName === 'finding') {
       html = '<div class="page-head"><div style="width:100%;max-width:560px">' +
         skeletonLine('120px', 'sk-line-sm') +
@@ -554,7 +560,7 @@
         '<div class="brand-meta-grid">' +
         [0, 1].map(function () {
           return '<div class="panel"><div class="panel-head">' + skeletonLine('100px') + '</div><div class="panel-body">' + skeletonLine('85%') + '<div style="margin-top:12px">' + skeletonLine('65%') + '</div></div></div>';
-        }).join('') + '</div>' + skeletonTable(5, 6);
+        }).join('') + '</div>' + skeletonTable(5, 7);
     } else if (routeName === 'channels') {
       html = skeletonHead('MONITOR / CHANNELS', 'Channels') +
         '<div class="channel-list">' +
@@ -705,7 +711,6 @@
       '</ol>' +
       '</div>' +
       '<p class="auth-foot"><a href="https://f3nri.com" rel="noopener">an f3nri product</a></p>' +
-      '<svg class="auth-eye" viewBox="0 0 128 128" aria-hidden="true"><use href="#i-eye"/></svg>' +
       '</aside>';
 
     var form = '<form id="auth-form" novalidate>' +
@@ -907,6 +912,22 @@
       '</div>';
   }
 
+  function signalsCell(f) {
+    var tags = [];
+    if (f && f.dns_resolves === true) {
+      tags.push('<span class="sig-tag sig-dns">DNS</span>');
+    }
+    var httpStatus = Number(f && f.http_status);
+    if (Number.isFinite(httpStatus) && httpStatus > 0) {
+      tags.push('<span class="sig-tag sig-http">HTTP ' + httpStatus + '</span>');
+    }
+    if (f && f.screenshot_path) {
+      tags.push('<span class="sig-tag sig-shot" title="Screenshot captured" aria-label="Screenshot captured">' + icon('i-camera', 'icon icon-12') + '</span>');
+    }
+    if (!tags.length) return '<span class="muted">&mdash;</span>';
+    return '<div class="signal-list">' + tags.join('') + '</div>';
+  }
+
   function findingsTableHTML(data, opts) {
     var options = opts || {};
     var items = data && Array.isArray(data.items) ? data.items : [];
@@ -931,12 +952,15 @@
       var href = '#/findings/' + enc(f && f.id);
       var brand = f && f.brand_id !== undefined && f.brand_id !== null ? brands.get(String(f.brand_id)) : null;
       var brandLabel = brand && brand.name ? brand.name : '\u2014';
+      var titleText = f && f.title ? String(f.title).trim() : '';
       var date = f && f.first_seen ? f.first_seen : null;
       var dateText = fmtDate(date);
       var iso = isoAttr(date);
       return '<tr>' +
         '<td class="td-domain" data-label="Domain"><a href="' + esc(href) + '">' + esc(domain) + '</a></td>' +
         (options.hideBrand ? '' : '<td class="td-brand" data-label="Brand">' + esc(brandLabel) + '</td>') +
+        '<td class="td-title" data-label="Page title">' + (titleText ? '<span title="' + esc(titleText) + '">' + esc(titleText) + '</span>' : '<span class="muted">&mdash;</span>') + '</td>' +
+        '<td class="td-signals" data-label="Signals">' + signalsCell(f) + '</td>' +
         '<td data-label="Status">' + statusPill(f && f.status) + '</td>' +
         '<td data-label="Score">' + scoreCell(f && f.score) + '</td>' +
         '<td class="td-time" data-label="First seen">' + (iso ? '<time datetime="' + esc(iso) + '" title="' + esc(dateText) + '">' + esc(dateText) + '</time>' : esc(dateText)) + '</td>' +
@@ -944,13 +968,15 @@
         '</tr>';
     }).join('');
 
-    var colCount = options.hideBrand ? 5 : 6;
+    var colCount = options.hideBrand ? 7 : 8;
     var table = '<div class="table-wrap"><div class="table-scroll">' +
       '<table class="data-table">' +
       '<caption class="sr-only">Findings' + (options.caption ? ', ' + esc(options.caption) : '') + '</caption>' +
       '<thead><tr>' +
       '<th scope="col">Domain</th>' +
       (options.hideBrand ? '' : '<th scope="col">Brand</th>') +
+      '<th scope="col">Page title</th>' +
+      '<th scope="col">Signals</th>' +
       '<th scope="col">Status</th>' +
       sortHeader('score', 'Score') +
       sortHeader('first_seen', 'First seen') +
@@ -991,10 +1017,16 @@
       brandOptions += '<option value="' + esc(p.brand) + '" selected>Brand ' + esc(p.brand) + '</option>';
     }
 
-    var statusOptions = '<option value="">All statuses</option>' +
-      statusOption('new', 'New', p.status) +
-      statusOption('confirmed', 'Confirmed', p.status) +
-      statusOption('benign', 'Benign', p.status);
+    var statusTabs = [
+      ['', 'All'],
+      ['new', 'New'],
+      ['confirmed', 'Confirmed'],
+      ['benign', 'Benign']
+    ].map(function (pair) {
+      var active = p.status === pair[0];
+      var href = buildFindingsHash(Object.assign({}, p, { status: pair[0], page: 1 }));
+      return '<a class="status-tab' + (active ? ' is-active' : '') + '" href="' + esc(href) + '"' + (active ? ' aria-current="true"' : '') + '>' + pair[1] + '</a>';
+    }).join('');
 
     var sortValue = p.sort + ':' + p.order;
     var sortOptions = [
@@ -1011,17 +1043,13 @@
     }).join('');
 
     return '<form class="toolbar" id="findings-filters" aria-label="Filter findings">' +
+      '<div class="toolbar-field toolbar-field-status"><span>Status</span><div class="status-tabs" role="group" aria-label="Filter by status">' + statusTabs + '</div></div>' +
       '<label class="toolbar-field"><span>Brand</span><select class="select" name="brand">' + brandOptions + '</select></label>' +
-      '<label class="toolbar-field"><span>Status</span><select class="select" name="status">' + statusOptions + '</select></label>' +
       '<label class="toolbar-field"><span>Sort</span><select class="select" name="sort">' + sortOptions + '</select></label>' +
       '<label class="toolbar-field"><span>Page size</span><select class="select" name="per_page">' + perPageOptions + '</select></label>' +
       '<span class="toolbar-spacer"></span>' +
       '<span class="toolbar-meta" id="findings-count"></span>' +
       '</form>';
-  }
-
-  function statusOption(value, label, current) {
-    return '<option value="' + value + '"' + (current === value ? ' selected' : '') + '>' + label + '</option>';
   }
 
   function bindFindingsFilters(p) {
@@ -1032,7 +1060,7 @@
       var sortPair = String(fd.get('sort') || 'first_seen:desc').split(':');
       go(buildFindingsHash({
         brand: fd.get('brand'),
-        status: fd.get('status'),
+        status: p.status,
         sort: sortPair[0],
         order: sortPair[1],
         perPage: Number(fd.get('per_page')),
@@ -1045,10 +1073,89 @@
   /* Overview                                                           */
   /* ------------------------------------------------------------------ */
 
+  function overviewRecentHTML(findingsData, queueMode) {
+    if (!findingsData) {
+      return stateCard({
+        icon: 'i-alert',
+        title: 'Findings unavailable',
+        message: 'The recent findings request failed. Brands and stats may still be current.',
+        compact: true,
+        actions: '<button class="btn btn-ghost btn-sm" type="button" data-action="retry-route">Try again</button>'
+      });
+    }
+    if (!Array.isArray(findingsData.items) || findingsData.items.length === 0) {
+      if (queueMode === 'new') {
+        return stateCard({
+          icon: 'i-check',
+          title: 'New queue clear',
+          message: 'No unreviewed candidates are waiting right now.',
+          compact: true,
+          actions: '<button class="btn btn-ghost btn-sm" type="button" data-action="overview-queue" data-queue="all">Show all recent</button>'
+        });
+      }
+      return stateCard({
+        icon: 'i-eye',
+        title: 'No candidates yet',
+        message: 'New candidates appear after the next collection pass. CT logs are polled every 15 minutes per brand; the new-domain feed runs daily at 06:10 UTC.',
+        compact: true
+      });
+    }
+    return findingsTableHTML(findingsData, { sortable: false });
+  }
+
+  async function switchOverviewQueue(queueMode) {
+    var next = queueMode === 'new' ? 'new' : 'all';
+    if (state.overviewQueue === next) return;
+    state.overviewQueue = next;
+
+    var panelBody = document.getElementById('overview-recent-body');
+    var viewAll = document.getElementById('overview-view-all');
+    document.querySelectorAll('[data-action="overview-queue"]').forEach(function (btn) {
+      var active = btn.getAttribute('data-queue') === next;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (viewAll) {
+      viewAll.setAttribute('href', next === 'new' ? '#/findings?status=new' : '#/findings');
+    }
+    if (!panelBody) return;
+
+    var token = state.renderToken;
+    panelBody.innerHTML = skeletonTable(4, 8);
+    try {
+      var findingsData = await fetchFindingsPage({
+        page: 1,
+        perPage: 6,
+        sort: 'first_seen',
+        order: 'desc',
+        status: next === 'new' ? 'new' : ''
+      });
+      if (token !== state.renderToken || state.overviewQueue !== next) return;
+      panelBody.innerHTML = overviewRecentHTML(findingsData, next);
+    } catch (err) {
+      if (token !== state.renderToken) return;
+      if (err && err.status === 401) return;
+      panelBody.innerHTML = stateCard({
+        icon: 'i-alert',
+        title: 'Findings unavailable',
+        message: (err && err.message) || 'Could not load findings.',
+        compact: true,
+        actions: '<button class="btn btn-ghost btn-sm" type="button" data-action="retry-route">Try again</button>'
+      });
+    }
+  }
+
   async function loadOverview(token) {
+    var queueMode = state.overviewQueue === 'new' ? 'new' : 'all';
     var results = await Promise.allSettled([
       api('/stats'),
-      fetchFindingsPage({ page: 1, perPage: 6, sort: 'first_seen', order: 'desc' }),
+      fetchFindingsPage({
+        page: 1,
+        perPage: 6,
+        sort: 'first_seen',
+        order: 'desc',
+        status: queueMode === 'new' ? 'new' : ''
+      }),
       loadBrands(true)
     ]);
     if (token !== state.renderToken) return;
@@ -1066,7 +1173,7 @@
     var failures = all.filter(function (r) { return r.status === 'rejected'; }).map(function (r) { return r.reason; });
 
     if (!stats && !findingsData && failures.length === 3) {
-      els.view.innerHTML = pageHead('MONITOR / OVERVIEW', 'Overview', '') + errorStateHTML(failures[0]);
+      els.view.innerHTML = pageHead('MONITOR / OVERVIEW', 'Overview', '', '', { refresh: false }) + errorStateHTML(failures[0]);
       return;
     }
 
@@ -1085,10 +1192,10 @@
         : 'Scan status is unavailable because the stats request failed.');
 
     var statsHtml = '<div class="stat-grid">' +
-      statCard('Monitored brands', numOrDash(monitored), brandsR.status === 'fulfilled' ? NF.format(active) + ' active' : 'in this account', 'ember') +
-      statCard('Candidates (24h)', stats ? numOrDash(stats.candidates_24h) : '\u2014', 'collected in the last 24 hours', 'amber') +
-      statCard('Confirmed', stats ? numOrDash(stats.confirmed_total) : '\u2014', 'marked impersonation', 'signal') +
-      statCard('Last scan', scanValue, scanSub, 'gold') +
+      statCard('Monitored brands', numOrDash(monitored), brandsR.status === 'fulfilled' ? NF.format(active) + ' active' : 'in this account', 'ember', '#/brands') +
+      statCard('Candidates (24h)', stats ? numOrDash(stats.candidates_24h) : '\u2014', 'collected in the last 24 hours', 'amber', '#/findings') +
+      statCard('Confirmed', stats ? numOrDash(stats.confirmed_total) : '\u2014', 'marked impersonation', 'signal', '#/findings?status=confirmed') +
+      statCard('Last scan', scanValue, scanSub, 'gold', '#/findings') +
       '</div>';
 
     var warn = '';
@@ -1119,41 +1226,27 @@
         '<a class="btn btn-ghost" href="index.html">How the pipeline works</a>' +
         '</div></div>';
     } else {
-      var recent;
-      if (!findingsData) {
-        recent = stateCard({
-          icon: 'i-alert',
-          title: 'Findings unavailable',
-          message: 'The recent findings request failed. Brands and stats may still be current.',
-          compact: true,
-          actions: '<button class="btn btn-ghost btn-sm" type="button" data-action="retry-route">Try again</button>'
-        });
-      } else if (!Array.isArray(findingsData.items) || findingsData.items.length === 0) {
-        recent = stateCard({
-          icon: 'i-eye',
-          title: 'No candidates yet',
-          message: 'New candidates appear after the next collection pass. CT logs are polled every 15 minutes per brand; the new-domain feed runs daily at 06:10 UTC.',
-          compact: true
-        });
-      } else {
-        recent = findingsTableHTML(findingsData, { sortable: false });
-      }
+      var recent = overviewRecentHTML(findingsData, queueMode);
 
       var mini = brands.slice(0, 5).map(function (b) {
-        var counts = b.stats || {};
-        var candidates = counts.candidates !== undefined && counts.candidates !== null ? Number(counts.candidates) : null;
-        var confirmed = countFor(counts.status_counts, 'confirmed');
+        var counts = brandCounts(b);
         return '<li><a class="mini-brand" href="#/brands/' + enc(b.id) + '">' +
           '<span class="mini-brand-main"><span class="mini-brand-name">' + esc(b.name || ('Brand ' + b.id)) + '</span>' + activePill(b.is_active) + '</span>' +
-          '<span class="mini-brand-meta">' + (candidates === null ? '\u2014' : NF.format(candidates)) + ' candidates \u00b7 ' + (confirmed === null ? '\u2014' : NF.format(confirmed)) + ' confirmed</span>' +
+          '<span class="mini-brand-meta">' + (counts.candidates === null ? '\u2014' : NF.format(counts.candidates)) + ' candidates \u00b7 ' + (counts.confirmed === null ? '\u2014' : NF.format(counts.confirmed)) + ' confirmed</span>' +
           '</a></li>';
       }).join('');
+
+      var queueTabs = '<div class="queue-tabs" role="group" aria-label="Overview findings queue">' +
+        '<button class="queue-tab' + (queueMode === 'all' ? ' is-active' : '') + '" type="button" data-action="overview-queue" data-queue="all" aria-pressed="' + (queueMode === 'all' ? 'true' : 'false') + '">All recent</button>' +
+        '<button class="queue-tab' + (queueMode === 'new' ? ' is-active' : '') + '" type="button" data-action="overview-queue" data-queue="new" aria-pressed="' + (queueMode === 'new' ? 'true' : 'false') + '">New queue</button>' +
+        '</div>';
 
       body = '<div class="overview-grid">' +
         '<section class="panel" aria-labelledby="recent-findings-title">' +
         '<div class="panel-head"><h2 class="panel-title" id="recent-findings-title">Recent findings</h2>' +
-        '<a class="text-btn" href="#/findings">View all findings ' + icon('i-arrow-right', 'icon icon-12') + '</a></div>' +
-        '<div class="panel-body panel-body-flush">' + recent + '</div>' +
+        '<div class="panel-actions">' + queueTabs +
+        '<a class="text-btn" id="overview-view-all" href="#/findings' + (queueMode === 'new' ? '?status=new' : '') + '">View all ' + icon('i-arrow-right', 'icon icon-12') + '</a></div></div>' +
+        '<div class="panel-body panel-body-flush" id="overview-recent-body">' + recent + '</div>' +
         '</section>' +
         '<aside class="detail-stack">' +
         '<section class="panel" aria-labelledby="brands-mini-title">' +
@@ -1183,12 +1276,15 @@
     ) + statsHtml + warn + body;
   }
 
-  function statCard(label, value, sub, tone) {
-    return '<article class="stat-card"' + (tone ? ' data-tone="' + tone + '"' : '') + '>' +
+  function statCard(label, value, sub, tone, href) {
+    var tag = href ? 'a' : 'article';
+    var cls = href ? 'stat-card stat-card-link' : 'stat-card';
+    var hrefAttr = href ? ' href="' + esc(href) + '"' : '';
+    return '<' + tag + ' class="' + cls + '"' + hrefAttr + (tone ? ' data-tone="' + tone + '"' : '') + '>' +
       '<div class="stat-top"><span class="stat-label">' + esc(label) + '</span><span class="stat-mark" aria-hidden="true"></span></div>' +
       '<p class="stat-value">' + value + '</p>' +
       '<p class="stat-sub">' + esc(sub) + '</p>' +
-      '</article>';
+      '</' + tag + '>';
   }
 
   /* ------------------------------------------------------------------ */
@@ -1473,7 +1569,7 @@
     var reviewActions = '';
     if (status === 'new') {
       reviewActions = '<button class="btn btn-primary" type="button" data-action="review" data-verdict="confirmed" data-id="' + esc(String(d.id)) + '" data-domain="' + esc(domain) + '">' + icon('i-check') + 'Confirm impersonation</button>' +
-        '<button class="btn btn-danger" type="button" data-action="review" data-verdict="benign" data-id="' + esc(String(d.id)) + '" data-domain="' + esc(domain) + '">Benign \u2014 never show again</button>';
+        '<button class="btn btn-ghost" type="button" data-action="review" data-verdict="benign" data-id="' + esc(String(d.id)) + '" data-domain="' + esc(domain) + '">Benign \u2014 never show again</button>';
     } else {
       reviewActions = '<span class="pill ' + (status === 'confirmed' ? 'pill-confirmed' : status === 'benign' ? 'pill-benign' : 'pill-neutral') + '">Reviewed: ' + esc(status || 'unknown') + '</span>';
     }
@@ -1518,13 +1614,12 @@
       ? '/api/findings/' + enc(d.id) + '/screenshot'
       : null;
     var shotEmpty = d.screenshot_path
-      ? 'A screenshot is recorded for this finding, but the image endpoint did not return it. It may have expired under the 90-day retention window.'
-      : 'No screenshot for this finding. Screenshots are captured only for candidates scoring 50 or above, when the URL Scanner integration is configured, and are removed after 90 days.';
+      ? 'Screenshot recorded, but the image endpoint did not return it (90-day retention).'
+      : 'No screenshot captured. Captures run for candidates scoring 50+ when URL Scanner is configured.';
     var shotHtml = shotUrl
       ? '<div class="shot-frame"><img data-shot src="' + esc(shotUrl) + '" alt="Verification screenshot of ' + esc(domain) + '" loading="lazy" referrerpolicy="no-referrer"></div>' +
       '<div class="shot-meta"><span>Stored evidence \u00b7 90-day retention</span><a href="' + esc(shotUrl) + '" target="_blank" rel="noopener noreferrer">Open image ' + icon('i-external', 'icon icon-12') + '</a></div>'
-      : '<div class="shot-frame"><div class="shot-empty">' + icon('i-camera') +
-      '<span>' + esc(shotEmpty) + '</span></div></div>';
+      : '<div class="shot-notice">' + icon('i-camera') + '<span>' + esc(shotEmpty) + '</span></div>';
 
     var httpStatus = Number(d.http_status);
     var hasHttpStatus = Number.isFinite(httpStatus) && httpStatus > 0;
@@ -1540,9 +1635,9 @@
       metaItem('Last seen', fmtDate(d.last_seen)) +
       '</div>';
 
-    var reviewNote = status === 'new'
-      ? 'Confirming records your verdict on this finding. Marking benign adds the domain to your allowlist and suppresses future alerts for it. Horus never contacts a registrar, host or third party.'
-      : 'This finding has been reviewed. Benign decisions stay on the allowlist; confirmed findings remain visible in evidence exports.';
+    var reviewNoteHtml = status === 'new'
+      ? '<p class="detail-review-note">Confirming records your verdict on this finding. Marking benign adds the domain to your allowlist and suppresses future alerts. Horus never contacts registrars or hosts.</p>'
+      : '';
 
     var sub = [];
     if (brand) sub.push('Brand: <a href="#/brands/' + enc(brandId) + '">' + esc(brand.name || ('Brand ' + brandId)) + '</a>');
@@ -1561,8 +1656,9 @@
       '<div class="detail-actions">' + reviewActions +
       '<button class="btn btn-ghost" type="button" data-action="copy-domain" data-value="' + esc(domain) + '" aria-label="Copy domain">' + icon('i-copy') + 'Copy</button>' +
       exportActions +
+      '<button class="btn btn-ghost btn-sm desktop-refresh" type="button" data-action="refresh-route" aria-label="Refresh data" title="Refresh data">' + icon('i-refresh') + 'Refresh</button>' +
       '</div></div>' +
-      '<p class="detail-review-note">' + esc(reviewNote) + '</p>' +
+      reviewNoteHtml +
       '<div class="detail-grid">' +
       '<div class="detail-stack">' +
       '<section class="panel" aria-labelledby="score-title">' +
@@ -1577,26 +1673,27 @@
       '<div class="panel-head"><h2 class="panel-title" id="meta-title">Observation</h2></div>' +
       '<div class="panel-body">' + meta + '</div>' +
       '</section>' +
+      '<section class="panel" aria-labelledby="shot-title">' +
+      '<div class="panel-head"><h2 class="panel-title" id="shot-title">Screenshot</h2><span class="panel-sub">' + (shotUrl ? 'Stored evidence' : 'Optional evidence') + '</span></div>' +
+      '<div class="panel-body">' + shotHtml + '</div>' +
+      '</section>' +
       '</div>' +
       '<section class="panel" aria-labelledby="evidence-title">' +
       '<div class="panel-head"><h2 class="panel-title" id="evidence-title">Evidence chain</h2><span class="panel-sub">' + timeline.length + ' item' + (timeline.length === 1 ? '' : 's') + '</span></div>' +
       '<div class="panel-body">' + timelineHtml + '</div>' +
       '</section>' +
-      '</div>' +
-      '<section class="panel" aria-labelledby="shot-title" style="margin-top:13px">' +
-      '<div class="panel-head"><h2 class="panel-title" id="shot-title">Screenshot</h2><span class="panel-sub">Optional evidence</span></div>' +
-      '<div class="panel-body">' + shotHtml + '</div>' +
-      '</section>';
+      '</div>';
 
     var img = els.view.querySelector('[data-shot]');
     if (img) {
       img.addEventListener('error', function () {
         var frame = img.closest('.shot-frame');
         if (!frame) return;
-        frame.innerHTML = '<div class="shot-empty">' + icon('i-camera') +
+        var bodyEl = frame.parentElement;
+        frame.outerHTML = '<div class="shot-notice">' + icon('i-camera') +
           '<span>The screenshot is recorded but not available. It may have expired under the 90-day retention window.</span></div>';
-        var meta = frame.parentElement ? frame.parentElement.querySelector('.shot-meta') : null;
-        if (meta) meta.innerHTML = '<span>Screenshot unavailable \u00b7 90-day retention</span>';
+        var metaEl = bodyEl ? bodyEl.querySelector('.shot-meta') : null;
+        if (metaEl) metaEl.innerHTML = '<span>Screenshot unavailable \u00b7 90-day retention</span>';
       });
     }
   }
@@ -1612,12 +1709,19 @@
 
   function brandCounts(brand) {
     var stats = brand && brand.stats && typeof brand.stats === 'object' ? brand.stats : {};
-    var candidates = stats.candidates !== undefined && stats.candidates !== null ? Number(stats.candidates) : null;
+    var rawCandidates = stats.candidates;
+    var hasCandidates = rawCandidates !== undefined && rawCandidates !== null && Number.isFinite(Number(rawCandidates));
+    var candidates = hasCandidates ? Number(rawCandidates) : null;
+    function statusCount(key) {
+      var c = countFor(stats.status_counts, key);
+      if (c !== null) return c;
+      return hasCandidates ? 0 : null;
+    }
     return {
-      candidates: Number.isFinite(candidates) ? candidates : null,
-      new: countFor(stats.status_counts, 'new'),
-      confirmed: countFor(stats.status_counts, 'confirmed'),
-      benign: countFor(stats.status_counts, 'benign')
+      candidates: candidates,
+      new: statusCount('new'),
+      confirmed: statusCount('confirmed'),
+      benign: statusCount('benign')
     };
   }
 
@@ -1798,7 +1902,8 @@
       '<button class="btn btn-ghost" type="button" data-action="export" data-format="csv" data-brand="' + esc(brand.id) + '">' + icon('i-download') + 'CSV</button>' +
       '<button class="btn btn-ghost" type="button" data-action="export" data-format="json" data-brand="' + esc(brand.id) + '">' + icon('i-download') + 'JSON</button>' +
       (atLimit ? '' : '<button class="btn btn-ghost" type="button" data-action="add-brand">' + icon('i-plus') + 'Add brand</button>') +
-      '<button class="btn btn-danger" type="button" data-action="delete-brand" data-id="' + esc(brand.id) + '" data-name="' + esc(brand.name || '') + '">' + icon('i-trash') + 'Delete</button>';
+      '<button class="btn btn-danger" type="button" data-action="delete-brand" data-id="' + esc(brand.id) + '" data-name="' + esc(brand.name || '') + '">' + icon('i-trash') + 'Delete</button>' +
+      '<button class="btn btn-ghost btn-sm desktop-refresh" type="button" data-action="refresh-route" aria-label="Refresh data" title="Refresh data">' + icon('i-refresh') + 'Refresh</button>';
 
     els.view.innerHTML =
       '<a class="back-link" href="#/brands">' + icon('i-arrow-left') + 'Back to brands</a>' +
@@ -1815,10 +1920,10 @@
       '<section class="panel"><div class="panel-head"><h2 class="panel-title">Official domains</h2><span class="panel-sub">' + domains.length + '</span></div><div class="panel-body">' + domainsHtml + '</div></section>' +
       '</div>' +
       '<div class="stat-grid">' +
-      statCard('Candidates', numOrDash(counts.candidates), 'collected for this brand', 'ember') +
-      statCard('New', numOrDash(counts.new), 'awaiting review', 'amber') +
-      statCard('Confirmed', numOrDash(counts.confirmed), 'marked impersonation', 'signal') +
-      statCard('Benign', numOrDash(counts.benign), 'allowlisted', 'gold') +
+      statCard('Candidates', numOrDash(counts.candidates), 'collected for this brand', 'ember', '#/findings?brand=' + enc(brand.id)) +
+      statCard('New', numOrDash(counts.new), 'awaiting review', 'amber', '#/findings?brand=' + enc(brand.id) + '&status=new') +
+      statCard('Confirmed', numOrDash(counts.confirmed), 'marked impersonation', 'signal', '#/findings?brand=' + enc(brand.id) + '&status=confirmed') +
+      statCard('Benign', numOrDash(counts.benign), 'allowlisted', 'gold', '#/findings?brand=' + enc(brand.id) + '&status=benign') +
       '</div>' +
       '<section class="panel" aria-labelledby="brand-findings-title">' +
       '<div class="panel-head"><h2 class="panel-title" id="brand-findings-title">Findings</h2>' +
@@ -2444,7 +2549,7 @@
       subtitle: domain,
       bodyHtml: body,
       confirmLabel: benign ? 'Mark benign \u2014 never alert' : 'Confirm impersonation',
-      danger: benign,
+      danger: false,
       action: async function () {
         await api('/findings/' + enc(id) + '/review', { method: 'POST', body: { verdict: verdict } });
       }
@@ -2682,9 +2787,13 @@
     if (!target) return;
     var action = target.getAttribute('data-action');
 
-    if (action === 'retry-route') {
+    if (action === 'retry-route' || action === 'refresh-route') {
       clearAllCaches();
       route();
+      return;
+    }
+    if (action === 'overview-queue') {
+      switchOverviewQueue(target.getAttribute('data-queue'));
       return;
     }
     if (action === 'retry-boot') {
