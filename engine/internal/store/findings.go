@@ -378,9 +378,18 @@ func (s *Store) ReviewFinding(id int64, status string, now string) error {
 // ---- evidence ----
 
 func (s *Store) AddEvidence(findingID int64, kind, observedAt, summary, detail string) error {
+	// Deduplicate: re-verification passes observe the same DNS/HTTP facts over
+	// and over. Only store an observation when it differs from what is already
+	// recorded for this finding, so the evidence chain stays readable.
 	_, err := s.db.Exec(
-		`INSERT INTO evidence (finding_id, kind, observed_at, summary, detail) VALUES (?, ?, ?, ?, ?)`,
+		`INSERT INTO evidence (finding_id, kind, observed_at, summary, detail)
+		 SELECT ?, ?, ?, ?, ?
+		 WHERE NOT EXISTS (
+		   SELECT 1 FROM evidence
+		   WHERE finding_id = ? AND kind = ? AND summary = ? AND detail = ?
+		 )`,
 		findingID, kind, observedAt, summary, detail,
+		findingID, kind, summary, detail,
 	)
 	if err != nil {
 		return fmt.Errorf("store: add evidence: %w", err)

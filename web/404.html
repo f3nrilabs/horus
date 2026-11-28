@@ -1,43 +1,40 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>404 — Horus</title>
-  <meta name="description" content="The page you were looking for does not exist.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0B0710">
-  <meta name="color-scheme" content="dark">
-  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+  <meta name="theme-color" content="#0b0710">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/site.css">
+  <style>
+    .nf { min-height: 100svh; display: grid; place-items: center; padding: var(--gutter); text-align: center; }
+    .nf__inner { display: flex; flex-direction: column; align-items: center; gap: var(--space-6); max-width: 40rem; }
+    .nf__eye { width: 120px; height: 120px; }
+    .nf__code { font-family: var(--font-display); font-weight: 600; font-size: clamp(5rem, 18vw, 10rem); line-height: 0.9; letter-spacing: -0.04em; color: var(--text-on-media); }
+    .nf__text { color: var(--text-muted); font-size: var(--text-lg); margin: 0; }
+    .nf__actions { display: flex; gap: var(--space-3); flex-wrap: wrap; justify-content: center; }
+    .nf__foot { margin-top: var(--space-12); font-size: var(--text-sm); color: var(--text-muted); }
+  </style>
 </head>
-<body class="error-body">
-  <a class="skip-link" href="#main">Skip to content</a>
-
-  <main id="main" class="error-page">
-    <div class="error-inner">
-      <p class="kicker">Horus / 404</p>
-
-      <img class="error-eye" src="/assets/img/eye.svg" width="64" height="64" alt="">
-
-      <h1 class="error-code">404</h1>
-      <p class="error-copy">The page you were looking for does not exist.</p>
-
-      <div class="error-actions">
-        <a class="btn btn-primary" href="/">Back to Horus</a>
-        <a class="btn btn-ghost" href="/app.html">Open dashboard</a>
+<body>
+  <main class="nf grain">
+    <div class="nf__inner">
+      <span class="pill"><span class="pill__dot" aria-hidden="true"></span>horus · 404</span>
+      <img class="nf__eye" src="/assets/img/eye.svg" alt="" width="120" height="120">
+      <div class="nf__code" aria-hidden="true">404</div>
+      <h1 class="sr-only">Page not found</h1>
+      <p class="nf__text">The page you were looking for does not exist.</p>
+      <div class="nf__actions">
+        <a class="btn btn--primary btn--md" href="/">Back to Horus</a>
+        <a class="btn btn--ghost btn--md" href="/app.html">Open the dashboard</a>
       </div>
+      <p class="nf__foot">an f3nri product</p>
     </div>
   </main>
-
-  <footer class="error-footer">
-    <div class="shell error-footer-inner">
-      <span>an <a href="https://f3nri.com" rel="noopener">f3nri</a> product</span>
-      <span class="mono">HORUS / 404</span>
-    </div>
-  </footer>
 </body>
 </html>

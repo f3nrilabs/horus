@@ -1,75 +1,202 @@
-/* Horus public landing — mobile menu controls & optional live telemetry */
+/* horus_ — motion.
+   - header spectrum follows the pointer (same behaviour as f3nri.com)
+   - sections reveal on first view
+   - the how-it-works pipeline runs on a requestAnimationFrame timeline, so it
+     is immune to background-tab setTimeout throttling and pauses cleanly when
+     the tab is hidden. Static under prefers-reduced-motion.
+   No frameworks. */
 (function () {
-  'use strict';
+  "use strict";
 
-  function initMenu() {
-    var menu = document.querySelector('.menu');
-    if (!menu) return;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var STATIC = /(?:^|[?&])static=1(?:&|$)/.test(location.search);
 
-    var summary = menu.querySelector('summary');
-    function syncExpanded() {
-      if (summary) {
-        summary.setAttribute('aria-expanded', menu.hasAttribute('open') ? 'true' : 'false');
-      }
-    }
+  /* ---- header spectrum ---- */
+  var bar = document.querySelector("[data-spectrum]");
+  var glow = bar && bar.querySelector(".spectrum__glow");
+  var fine = window.matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)");
 
-    syncExpanded();
-    menu.addEventListener('toggle', syncExpanded);
+  if (bar && glow && fine.matches) {
+    var style = getComputedStyle(glow);
+    var breath = parseFloat(style.getPropertyValue("--spectrum-breath")) || 0.04;
+    var period = parseFloat(style.getPropertyValue("--spectrum-breath-period")) || 3200;
+    var bloom = parseFloat(style.getPropertyValue("--spectrum-bloom")) || 0.3;
+    var x = 0, target = 0, vel = 0, last = 0, raf = 0, entered = 0;
 
-    menu.addEventListener('click', function (event) {
-      if (event.target.closest('a')) {
-        menu.removeAttribute('open');
-      }
+    var tick = function (t) {
+      var dt = Math.min((t - last) / 1000, 0.05);
+      last = t;
+      var diff = target - x;
+      vel += (diff * 170 - vel * 21) * dt;
+      x += vel * dt;
+      var since = (t - entered) / 1000;
+      var scale = 1 + Math.sin((t / period) * 2 * Math.PI) * breath -
+        bloom * Math.exp(-7 * since) * Math.cos(10 * since);
+      var widen = 1 + Math.min(Math.abs(vel) / 200, 0.25);
+      glow.style.transform =
+        "translateX(" + x + "px) translateX(-50%) scaleX(" + widen * scale + ") scaleY(" + 1 / Math.sqrt(scale) + ")";
+      var active = Math.abs(diff) > 0.3 || Math.abs(vel) > 0.3 || bar.matches(":hover");
+      raf = active ? requestAnimationFrame(tick) : 0;
+    };
+
+    var measure = function (ev) {
+      var rect = bar.getBoundingClientRect();
+      target = ev.clientX - rect.left;
+    };
+
+    bar.addEventListener("pointerenter", function (ev) {
+      if (ev.pointerType !== "mouse") return;
+      measure(ev);
+      x = target;
+      vel = 0;
+      entered = performance.now();
+      bar.classList.add("is-lit");
+      raf = raf || requestAnimationFrame(tick);
     });
 
-    document.addEventListener('click', function (event) {
-      if (menu.hasAttribute('open') && !menu.contains(event.target)) {
-        menu.removeAttribute('open');
-      }
+    bar.addEventListener("pointermove", function (ev) {
+      if (ev.pointerType !== "mouse") return;
+      measure(ev);
+      raf = raf || requestAnimationFrame(tick);
     });
 
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && menu.hasAttribute('open')) {
-        menu.removeAttribute('open');
-        if (summary) summary.focus();
-      }
+    bar.addEventListener("pointerleave", function () {
+      bar.classList.remove("is-lit");
     });
   }
 
-  function parseUtcDate(value) {
-    if (!value) return null;
-    var s = String(value).trim();
-    if (!s) return null;
-    if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) {
-      s = s.replace(' ', 'T') + 'Z';
-    }
-    var d = new Date(s);
-    return isNaN(d.getTime()) ? null : d;
-  }
-
-  function formatUtcTimestamp(value) {
-    var d = parseUtcDate(value);
-    if (!d) return 'No scans yet';
-    try {
-      var fmt = new Intl.DateTimeFormat('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-        timeZone: 'UTC'
-      });
-      return fmt.format(d) + ' UTC';
-    } catch (_err) {
-      return d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  /* ---- scroll reveal ---- */
+  var nodes = document.querySelectorAll(".reveal");
+  if (nodes.length) {
+    if (reduce.matches || !("IntersectionObserver" in window) || STATIC) {
+      nodes.forEach(function (n) { n.classList.add("is-in"); });
+    } else {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-in");
+          io.unobserve(entry.target);
+        });
+      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+      nodes.forEach(function (n) { io.observe(n); });
     }
   }
 
-  function initPublicStats() {
-    // Retired 2026-11-28: the hero no longer carries a live-telemetry panel.
+  /* ---- pipeline illustration ----
+     Decorative (aria-hidden in markup); the four step cards carry the real
+     information. A rAF timeline drives the whole loop. */
+  var pipeline = document.querySelector("[data-pipeline]");
+  if (!pipeline) return;
+
+  var psteps = Array.prototype.slice.call(pipeline.querySelectorAll(".pstep"));
+  var pulse = pipeline.querySelector("[data-pulse]");
+  var linesEl = pipeline.querySelector("[data-console]");
+  var stateEl = pipeline.querySelector("[data-state]");
+  var meter = pipeline.querySelector("[data-meter]");
+  var scoreEl = pipeline.querySelector("[data-score]");
+  if (!linesEl || !stateEl || !meter || !scoreEl || psteps.length !== 4) return;
+
+  function addLine(label, text) {
+    var li = document.createElement("li");
+    li.className = "cline cline--" + label;
+    var b = document.createElement("b");
+    b.textContent = label;
+    li.appendChild(b);
+    li.appendChild(document.createTextNode(" " + text));
+    linesEl.appendChild(li);
+    requestAnimationFrame(function () { li.classList.add("is-in"); });
   }
 
-  initMenu();
-  initPublicStats();
+  function setStep(n) {
+    psteps.forEach(function (s, idx) {
+      s.classList.toggle("is-active", idx === n);
+      if (idx < n) s.classList.add("is-done");
+    });
+    if (pulse) pulse.style.left = (((n + 0.5) / psteps.length) * 100).toFixed(2) + "%";
+  }
+
+  function resetVisuals() {
+    linesEl.textContent = "";
+    psteps.forEach(function (s) { s.classList.remove("is-active", "is-done"); });
+    stateEl.textContent = "listening";
+    meter.style.width = "0%";
+    scoreEl.textContent = "\u2014";
+    if (pulse) pulse.style.left = "0%";
+  }
+
+  if (reduce.matches || STATIC) {
+    if (STATIC) document.documentElement.classList.add("capture");
+    psteps.forEach(function (s) { s.classList.add("is-done"); });
+    stateEl.textContent = "sent";
+    addLine("ct", "new certificate \u00b7 acme-secure-login.example");
+    addLine("nrd", "339,062 domains filtered \u00b7 1 keyword match");
+    addLine("dns", "203.0.113.7 \u00b7 A record");
+    addLine("http", "200 \u00b7 \u201cAcme Secure Login\u201d \u00b7 TLS issued 1 day ago");
+    addLine("score", "67 / 100 \u00b7 keyword+10 title+15 http+15 dns+10 perm+8 tls+8 content+1");
+    addLine("alert", "telegram \u00b7 evidence attached \u00b7 delivered");
+    meter.style.width = "67%";
+    scoreEl.textContent = "67";
+    return;
+  }
+
+  /* timeline, ms from loop start */
+  var LOOP_MS = 11800;
+  var EVENTS = [
+    { at: 0, run: function () { setStep(0); stateEl.textContent = "listening"; } },
+    { at: 500, run: function () { addLine("ct", "new certificate \u00b7 acme-secure-login.example"); } },
+    { at: 950, run: function () { addLine("nrd", "339,062 domains filtered \u00b7 1 keyword match"); } },
+
+    { at: 1900, run: function () { setStep(1); stateEl.textContent = "verifying"; } },
+    { at: 2350, run: function () { addLine("dns", "203.0.113.7 \u00b7 A record"); } },
+    { at: 2800, run: function () { addLine("http", "200 \u00b7 \u201cAcme Secure Login\u201d \u00b7 TLS issued 1 day ago"); } },
+
+    { at: 3800, run: function () { setStep(2); stateEl.textContent = "scoring"; } },
+    { at: 4200, run: function () {
+      addLine("score", "67 / 100 \u00b7 keyword+10 title+15 http+15 dns+10 perm+8 tls+8 content+1");
+    } },
+    { at: 4550, run: function () { meter.style.width = "67%"; scoreEl.textContent = "67"; } },
+
+    { at: 5700, run: function () { setStep(3); stateEl.textContent = "sent"; } },
+    { at: 6100, run: function () { addLine("alert", "telegram \u00b7 evidence attached \u00b7 delivered"); } },
+
+    { at: LOOP_MS - 900, run: function () { resetVisuals(); } }
+  ];
+
+  var t0 = 0;
+  var cursor = 0;
+  var running = false;
+  var lastFrame = 0;
+
+  function frame(now) {
+    if (document.hidden) { running = false; return; }
+    if (!t0) { t0 = now; }
+    if (lastFrame && now - lastFrame > 3000) { t0 = now - 900; cursor = 0; resetVisuals(); }
+    lastFrame = now;
+    var t = now - t0;
+    while (cursor < EVENTS.length && t >= EVENTS[cursor].at) {
+      EVENTS[cursor].run();
+      cursor += 1;
+    }
+    if (t >= LOOP_MS) {
+      t0 = now;
+      cursor = 0;
+      resetVisuals();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function begin() {
+    if (running) return;
+    running = true;
+    t0 = 0;
+    cursor = 0;
+    lastFrame = 0;
+    resetVisuals();
+    requestAnimationFrame(frame);
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) begin();
+  });
+  begin();
 })();

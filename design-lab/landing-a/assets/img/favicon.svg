@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="7" fill="#0B0710"/>
+  <defs>
+    <radialGradient id="horus-favicon-iris" cx="38%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#FFB25E"/>
+      <stop offset="100%" stop-color="#FF6A3D"/>
+    </radialGradient>
+  </defs>
+  <path d="M2.5 12C7.5 3 24.5 3 29.5 12" fill="none" stroke="#E8A33D" stroke-width="1.125" stroke-linecap="round"/>
+  <path d="M1.5 16C7.5 8.5 24.5 8.5 30.5 16" fill="none" stroke="#EDE6F2" stroke-width="1.125" stroke-linecap="round"/>
+  <path d="M1.5 16C7.5 23.5 24.5 23.5 30.5 16" fill="none" stroke="#EDE6F2" stroke-width="1.125" stroke-linecap="round"/>
+  <circle cx="16" cy="16" r="5.5" fill="url(#horus-favicon-iris)"/>
+  <circle cx="16" cy="16" r="2.125" fill="#0B0710"/>
+  <circle cx="14.25" cy="14.25" r="0.8" fill="#EDE6F2"/>
+</svg>
