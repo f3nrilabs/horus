@@ -65,13 +65,26 @@ func (v *Verifier) Verify(ctx context.Context, domain string) Result {
 	return res
 }
 
-// Screenshot captures a screenshot of domain (optional; silently skipped when
-// the scanner is not configured).
-func (v *Verifier) Screenshot(ctx context.Context, domain string) (string, error) {
+// ScreenshotsEnabled reports whether the optional URL Scanner integration is
+// configured.
+func (v *Verifier) ScreenshotsEnabled() bool {
+	return v.scanner != nil
+}
+
+// SubmitScreenshot queues a capture for domain and returns the task UUID.
+func (v *Verifier) SubmitScreenshot(ctx context.Context, domain string) (string, error) {
 	if v.scanner == nil {
 		return "", nil
 	}
-	return v.scanner.Screenshot(ctx, domain)
+	return v.scanner.Submit(ctx, domain)
+}
+
+// FinishScreenshot performs one status check for a queued capture.
+func (v *Verifier) FinishScreenshot(ctx context.Context, domain, uuid string) (string, bool, error) {
+	if v.scanner == nil {
+		return "", true, nil
+	}
+	return v.scanner.FinishScreenshot(ctx, domain, uuid)
 }
 
 // VerifyAll verifies domains concurrently with at most cfg.VerifyWorkers

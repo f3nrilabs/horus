@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	_ "modernc.org/sqlite" // pure-Go SQLite driver, no CGO
 )
@@ -58,6 +59,7 @@ CREATE TABLE IF NOT EXISTS candidates (
 	registrar        TEXT,
 	tls_issuer       TEXT,
 	screenshot_path  TEXT,
+	screenshot_task_uuid TEXT,
 	last_alerted_at  TEXT,
 	last_alert_band  TEXT,
 	UNIQUE(brand_id, domain)
@@ -144,7 +146,21 @@ func (s *Store) Migrate() error {
 	if _, err := s.db.Exec(schema); err != nil {
 		return fmt.Errorf("store: migrate: %w", err)
 	}
+	// Incremental column additions for databases created by older releases.
+	// SQLite has no ADD COLUMN IF NOT EXISTS; a duplicate-column error is the
+	// expected no-op and is ignored.
+	for _, stmt := range []string{
+		`ALTER TABLE candidates ADD COLUMN screenshot_task_uuid TEXT`,
+	} {
+		if _, err := s.db.Exec(stmt); err != nil && !isDuplicateColumn(err) {
+			return fmt.Errorf("store: migrate: %w", err)
+		}
+	}
 	return nil
+}
+
+func isDuplicateColumn(err error) bool {
+	return strings.Contains(strings.ToLower(err.Error()), "duplicate column")
 }
 
 // Close closes the database.

@@ -67,6 +67,7 @@ All configuration is environment-based. Every value has a safe default.
 | `HORUS_CF_API_TOKEN` | *(unset)* | Cloudflare URL Scanner token (screenshots). |
 | `HORUS_CF_ACCOUNT_ID` | *(unset)* | Cloudflare account id (screenshots). Both CF vars must be set to enable screenshots; otherwise they are skipped silently. |
 | `HORUS_ALERT_MIN_SCORE` | `50` | Minimum score to trigger an alert. |
+| `HORUS_REGISTRATION_OPEN` | `true` | Set `false` to close public signups (`POST /api/register` → 403). |
 
 ## Data sources
 

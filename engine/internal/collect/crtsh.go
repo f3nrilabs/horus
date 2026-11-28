@@ -157,6 +157,12 @@ func (c *CRTClient) once(ctx context.Context, u string) ([]CTEntry, bool, error)
 			return nil, false, fmt.Errorf("crt.sh: decode response: %w", err)
 		}
 		return entries, false, nil
+	case resp.StatusCode == http.StatusNotFound:
+		// crt.sh returns 404 when the substring query matches nothing (its
+		// backends are inconsistent: empty results can come back as 200 "[]"
+		// or as 404). A no-match is a successful, empty collection — not an
+		// error worth alarming on.
+		return nil, false, nil
 	case resp.StatusCode >= 500:
 		return nil, true, fmt.Errorf("crt.sh: status %d", resp.StatusCode)
 	default:

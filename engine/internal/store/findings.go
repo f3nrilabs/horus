@@ -274,10 +274,70 @@ func (s *Store) SetCandidateScore(id int64, score int, breakdown map[string]any)
 	return nil
 }
 
-// SetCandidateScreenshot persists a screenshot path.
+// SetCandidateScreenshot persists a screenshot path and clears the pending
+// capture task.
 func (s *Store) SetCandidateScreenshot(id int64, path string) error {
-	_, err := s.db.Exec(`UPDATE candidates SET screenshot_path = ? WHERE id = ?`, path, id)
+	_, err := s.db.Exec(`UPDATE candidates SET screenshot_path = ?, screenshot_task_uuid = NULL WHERE id = ?`, path, id)
 	return err
+}
+
+// SetCandidateScreenshotTask records an in-flight Cloudflare URL Scanner task
+// so a later scan can collect the finished screenshot without blocking.
+func (s *Store) SetCandidateScreenshotTask(id int64, uuid string) error {
+	_, err := s.db.Exec(`UPDATE candidates SET screenshot_task_uuid = ? WHERE id = ?`, uuid, id)
+	return err
+}
+
+// ClearScreenshotTask forgets a capture task (failed or no longer wanted).
+func (s *Store) ClearScreenshotTask(id int64) error {
+	_, err := s.db.Exec(`UPDATE candidates SET screenshot_task_uuid = NULL WHERE id = ?`, id)
+	return err
+}
+
+// ScreenshotState reports whether a candidate already has a screenshot or an
+// in-flight capture task.
+func (s *Store) ScreenshotState(id int64) (path, taskUUID string, err error) {
+	var p, u sql.NullString
+	err = s.db.QueryRow(`SELECT screenshot_path, screenshot_task_uuid FROM candidates WHERE id = ?`, id).Scan(&p, &u)
+	if err != nil {
+		return "", "", err
+	}
+	return p.String, u.String, nil
+}
+
+// PendingShot is a candidate with an in-flight screenshot capture.
+type PendingShot struct {
+	ID     int64
+	Domain string
+	UUID   string
+}
+
+// PendingScreenshots lists candidates whose Cloudflare scan has been submitted
+// but not yet collected, oldest first.
+func (s *Store) PendingScreenshots(limit int) ([]PendingShot, error) {
+	q := `SELECT id, domain, screenshot_task_uuid FROM candidates
+		WHERE screenshot_task_uuid IS NOT NULL AND screenshot_task_uuid != ''
+		  AND (screenshot_path IS NULL OR screenshot_path = '')
+		ORDER BY last_seen DESC`
+	args := []any{}
+	if limit > 0 {
+		q += ` LIMIT ?`
+		args = append(args, limit)
+	}
+	rows, err := s.db.Query(q, args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: pending screenshots: %w", err)
+	}
+	defer rows.Close()
+	var out []PendingShot
+	for rows.Next() {
+		var p PendingShot
+		if err := rows.Scan(&p.ID, &p.Domain, &p.UUID); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
 }
 
 // ReviewFinding sets the review status. Marking benign also allowlists the

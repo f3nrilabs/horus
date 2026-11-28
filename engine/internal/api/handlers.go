@@ -30,6 +30,11 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
+	// Operator switch: HORUS_REGISTRATION_OPEN=false closes public signups.
+	if !s.cfg.RegistrationOpen {
+		writeError(w, http.StatusForbidden, "registration is closed")
+		return
+	}
 	email := normalizeEmail(req.Email)
 	if !validEmail(email) {
 		writeError(w, http.StatusBadRequest, "invalid email")

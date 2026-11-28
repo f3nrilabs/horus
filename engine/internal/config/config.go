@@ -67,6 +67,10 @@ type Config struct {
 
 	// AlertMinScore is the minimum score for a finding to trigger an alert.
 	AlertMinScore int
+
+	// RegistrationOpen gates POST /api/register. Default true (product
+	// self-serve); set HORUS_REGISTRATION_OPEN=false to close public signups.
+	RegistrationOpen bool
 }
 
 // Load reads the process environment and returns a validated Config.
@@ -92,6 +96,7 @@ func Load() (*Config, error) {
 		CFAPIToken:       getStr("HORUS_CF_API_TOKEN", ""),
 		CFAccountID:      getStr("HORUS_CF_ACCOUNT_ID", ""),
 		AlertMinScore:    getInt("HORUS_ALERT_MIN_SCORE", 50),
+		RegistrationOpen: getBool("HORUS_REGISTRATION_OPEN", true),
 	}
 
 	if err := c.validate(); err != nil {

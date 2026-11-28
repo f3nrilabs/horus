@@ -23,8 +23,9 @@ import (
 func newScreenshotServer(t *testing.T, ev string) (*store.Store, *httptest.Server) {
 	t.Helper()
 	cfg := &config.Config{
-		SessionSecret: []byte("0123456789abcdef0123456789abcdef"),
-		EvidenceDir:   ev,
+		SessionSecret:    []byte("0123456789abcdef0123456789abcdef"),
+		EvidenceDir:      ev,
+		RegistrationOpen: true,
 	}
 	st, err := store.Open(filepath.Join(t.TempDir(), "horus.db"))
 	if err != nil {

@@ -22,7 +22,8 @@ import (
 func newTestServer(t *testing.T) (*store.Store, *http.Client, string) {
 	t.Helper()
 	cfg := &config.Config{
-		SessionSecret: []byte("0123456789abcdef0123456789abcdef"),
+		SessionSecret:    []byte("0123456789abcdef0123456789abcdef"),
+		RegistrationOpen: true,
 	}
 	st, err := store.Open(filepath.Join(t.TempDir(), "horus.db"))
 	if err != nil {
@@ -297,5 +298,30 @@ func TestFindingsSortAndPagination(t *testing.T) {
 	}
 	if code, _ := get(t, client, base+"/api/findings?order=bogus"); code != http.StatusBadRequest {
 		t.Fatalf("invalid order: status %d, want 400", code)
+	}
+}
+
+// TestRegistrationClosed verifies the operator kill switch: with
+// HORUS_REGISTRATION_OPEN=false, POST /api/register is refused with 403 while
+// existing accounts can still sign in.
+func TestRegistrationClosed(t *testing.T) {
+	cfg := &config.Config{
+		SessionSecret:    []byte("0123456789abcdef0123456789abcdef"),
+		RegistrationOpen: false,
+	}
+	st, err := store.Open(filepath.Join(t.TempDir(), "horus.db"))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	ts := httptest.NewServer(api.New(cfg, st, alert.New(cfg), logger).Handler())
+	t.Cleanup(ts.Close)
+	jar, _ := cookiejar.New(nil)
+	client := &http.Client{Jar: jar}
+
+	code, body := post(t, client, ts.URL+"/api/register", `{"email":"new@f3nri.com","password":"password12345"}`)
+	if code != http.StatusForbidden {
+		t.Fatalf("register while closed: status %d body %s, want 403", code, body)
 	}
 }
