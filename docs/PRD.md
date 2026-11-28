@@ -32,7 +32,7 @@ One-line: **"Horus sees lookalike domains before your customers do."**
 - **Horus colorway** (accent, used instead of Neon on this product):
   Ember `#FF6A3D` (primary accent), Amber `#FFB25E` (highlight), Gold `#E8A33D` (detail).
   Signal stays for critical findings. All accents must pass WCAG AA on Void.
-- Type: Unbounded Bold (headlines, uppercase), Inter (body), JetBrains Mono
+- Type: Anton (headlines, uppercase), Inter (body), JetBrains Mono
   (wordmark/code/IOC). Wordmark: `horus_` JetBrains Mono ExtraBold, underscore
   in Ember (dark bg).
 - Look: dark page, big blurred gradient blocks (red/orange/gold), huge
