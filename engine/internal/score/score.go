@@ -241,8 +241,24 @@ func Score(in Input) Result {
 	bd["is_parked"] = in.IsParked
 	bd["parked_penalty"] = parkedPenalty
 
+	// Dampen live sites (HTTP 2xx/3xx) that carry zero brand impersonation
+	// evidence (no brand title, no login form, no hotlink, negligible text or
+	// visual overlap, not a homoglyph, and not newly registered) so unrelated
+	// existing businesses do not trip high-priority alerts on DNS+HTTP+MX+TLS.
+	unrelatedPenalty := 0
+	isFreshReg := in.HasDomainAge && in.DomainAgeDays <= 90
+	if in.HTTPStatus >= 200 && in.HTTPStatus < 400 &&
+		!titleKeyword && !in.HasLoginForm && !in.HotlinksOfficial &&
+		sim < 0.08 && in.VisualSimilarity < 0.70 &&
+		kind != "homoglyph" && !isFreshReg && !in.IsParked {
+		unrelatedPenalty = -22
+	}
+	if unrelatedPenalty != 0 {
+		bd["unrelated_live_penalty"] = unrelatedPenalty
+	}
+
 	total := permWeight + kwWeight + dnsWeight + httpWeight + titleWeight + tldWeight + tlsWeight + contentWeight +
-		mxWeight + loginWeight + hotlinkWeight + ageWeight + visualWeight + parkedPenalty
+		mxWeight + loginWeight + hotlinkWeight + ageWeight + visualWeight + parkedPenalty + unrelatedPenalty
 	if total > 100 {
 		total = 100
 	}

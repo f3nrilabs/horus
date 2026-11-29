@@ -240,7 +240,7 @@ func (s *Server) handleSuggestBrand(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ent := agent.EntitlementsFor(u.Plan)
-	if ent.AgentOnboarding && s.agent != nil && s.agent.Enabled() {
+	if (ent.AgentOnboarding || s.cfg.LLMTriageAll) && s.agent != nil && s.agent.Enabled() {
 		v := verify.NewVerifier(s.cfg)
 		fr := v.Fetch(r.Context(), domains[0])
 		if sug, err := s.agent.SuggestBrand(r.Context(), req.Name, domains[0], fr.Title, fr.Text); err == nil && sug != nil {

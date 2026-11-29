@@ -84,3 +84,37 @@ func TestGeminiProviderAndVision(t *testing.T) {
 		t.Fatalf("unexpected verdict: %+v", verdict)
 	}
 }
+
+func TestCloudflareProviderAnalyzeCandidate(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer cf-token" {
+			t.Fatalf("expected Cloudflare bearer auth, got %q", r.Header.Get("Authorization"))
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []map[string]any{{
+				"message": map[string]string{
+					"content": `{"verdict":"unrelated","impersonates":false,"confidence":0.95,"reasoning":"Russian real estate site unrelated to Turkish supermarket A101.","abuse_draft":""}`,
+				},
+			}},
+		})
+	}))
+	defer srv.Close()
+
+	c := NewClient(ProviderCloudflare, srv.URL, "", "", "cf-token")
+	if c == nil || c.ProviderName() != ProviderCloudflare {
+		t.Fatalf("expected cloudflare client, got %+v", c)
+	}
+	verdict, err := c.AnalyzeCandidate(context.Background(), CandidateAnalysisInput{
+		BrandName:       "A101",
+		BrandKeywords:   []string{"a101"},
+		OfficialDomains: []string{"a101.com.tr"},
+		CandidateDomain: "a101.ru",
+		Title:           "Официальный сайт ГК А101",
+	})
+	if err != nil {
+		t.Fatalf("AnalyzeCandidate failed: %v", err)
+	}
+	if verdict.Impersonates || verdict.Verdict != "unrelated" || verdict.Confidence < 0.9 {
+		t.Fatalf("unexpected verdict: %+v", verdict)
+	}
+}

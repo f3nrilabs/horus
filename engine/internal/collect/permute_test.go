@@ -128,3 +128,18 @@ func TestBrandFilterClassify(t *testing.T) {
 		}
 	}
 }
+
+func TestShortKeywordNoiseSuppressed(t *testing.T) {
+	f := NewBrandFilter(1, []string{"a101"}, []string{"a101.com.tr"})
+	noise := []string{"101.com", "a10.com", "a11.com", "a01.net", "a103.com", "a105.com", "a901.com", "ax101.com"}
+	for _, dom := range noise {
+		if k, ok := f.Classify(dom); ok {
+			t.Errorf("short-brand noise domain %q should not match a101, got (%q, true)", dom, k)
+		}
+	}
+	for _, realHit := range []string{"a101-giris.xyz", "aa101.com", "a1001.com", "a110.com"} {
+		if _, ok := f.Classify(realHit); !ok {
+			t.Errorf("expected real lookalike %q to match a101", realHit)
+		}
+	}
+}

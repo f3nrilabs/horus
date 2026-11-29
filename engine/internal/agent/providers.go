@@ -14,15 +14,17 @@ import (
 )
 
 const (
-	ProviderOpenAI   = "openai"
-	ProviderOpenCode = "opencode"
-	ProviderGemini   = "gemini"
-	ProviderOff      = "off"
+	ProviderOpenAI     = "openai"
+	ProviderOpenCode   = "opencode"
+	ProviderGemini     = "gemini"
+	ProviderCloudflare = "cloudflare"
+	ProviderOff        = "off"
 
-	defaultOpenCodeEndpoint = "https://opencode.ai/zen/v1/chat/completions"
-	defaultOpenCodeModel    = "mimo-v2.6-flash-free"
-	defaultOpenCodeVision   = "nemotron-3.5-super-vl-free"
-	defaultGeminiModel      = "gemini-2.5-flash"
+	defaultOpenCodeEndpoint   = "https://opencode.ai/zen/v1/chat/completions"
+	defaultOpenCodeModel      = "mimo-v2.6-flash-free"
+	defaultOpenCodeVision     = "nemotron-3.5-super-vl-free"
+	defaultGeminiModel        = "gemini-2.5-flash"
+	defaultCloudflareModel    = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 )
 
 // Client implements Suite across OpenAI-compatible gateways, OpenCode Zen free
@@ -88,6 +90,16 @@ func NewClient(provider, endpoint, model, visionModel, apiKey string) *Client {
 		if ep == "" {
 			ep = "https://generativelanguage.googleapis.com/v1beta/models"
 		}
+	case ProviderCloudflare:
+		if ep == "" || key == "" {
+			return nil
+		}
+		if m == "" || m == "gpt-4o-mini" {
+			m = defaultCloudflareModel
+		}
+		if vm == "" {
+			vm = m
+		}
 	case ProviderOpenAI:
 		if ep == "" {
 			return nil
@@ -143,14 +155,14 @@ func (c *Client) AnalyzeCandidate(ctx context.Context, in CandidateAnalysisInput
 	if c == nil {
 		return nil, nil
 	}
-	sys := "You are a cyber threat intelligence analyst evaluating suspected domain impersonation. Answer strictly with JSON."
+	sys := "You are a cyber threat intelligence analyst evaluating suspected domain impersonation. Distinguish active phishing/impersonation against the target brand from legitimate unrelated businesses in other countries or industries. Answer strictly with one JSON object."
 	prompt := fmt.Sprintf(
-		"Target Brand: %q (Official: %v)\nCandidate Domain: %q (kind=%s, score=%d)\n"+
-			"Signals: MX=%v, HasLoginForm=%v, HotlinksOfficial=%v, IsParked=%v, Registrar=%q, DomainAgeDays=%d, VisualSim=%.2f\n"+
-			"Candidate Title: %q\nCandidate Text Excerpt: %q\nOfficial Excerpt: %q\n\n"+
-			"Classify whether this domain is actively targeting/impersonating the brand or is an unrelated/parked site. "+
+		"Target Brand: %q (Official domains: %v, Monitored keywords: %v)\nCandidate Domain: %q (permutation=%s, deterministic_score=%d)\n"+
+			"Observed Signals: MX=%v, HasLoginForm=%v, HotlinksOfficial=%v, IsParked=%v, Registrar=%q, DomainAgeDays=%d, VisualSim=%.2f\n"+
+			"Candidate Page Title: %q\nCandidate Visible Text: %q\nOfficial Brand Text: %q\n\n"+
+			"Decide if this candidate impersonates the target brand or is an unrelated/parked site. "+
 			"Return ONLY JSON: {\"verdict\": \"phishing|suspicious|parked|unrelated\", \"impersonates\": bool, \"confidence\": 0..1, \"reasoning\": \"1-2 crisp sentences\", \"abuse_draft\": \"brief registrar abuse paragraph if impersonates=true else empty\"}",
-		in.BrandName, in.OfficialDomains, in.CandidateDomain, in.PermutationKind, in.Score,
+		in.BrandName, in.OfficialDomains, in.BrandKeywords, in.CandidateDomain, in.PermutationKind, in.Score,
 		in.HasMX, in.HasLoginForm, in.HotlinksOfficial, in.IsParked, in.Registrar, in.DomainAgeDays, in.VisualSimilarity,
 		in.Title, truncate(in.CandidateText, 600), truncate(in.OfficialText, 350),
 	)

@@ -72,7 +72,7 @@ type Config struct {
 	// WebhookSecret is the HMAC key used to sign webhook alert payloads.
 	WebhookSecret string
 
-	// LLMProvider selects "auto", "openai", "opencode", "gemini", or "off".
+	// LLMProvider selects "auto", "cloudflare", "openai", "opencode", "gemini", or "off".
 	LLMProvider string
 	// LLMEndpoint enables the optional LLM triage pass when non-empty.
 	LLMEndpoint string
@@ -80,6 +80,8 @@ type Config struct {
 	LLMAPIKey   string
 	// VisionModel overrides the multimodal model used for screenshot diffing.
 	VisionModel string
+	// LLMTriageAll lets server-configured LLM triage run on all plans (not only Pro/Team).
+	LLMTriageAll bool
 
 	// CFAPIToken / CFAccountID enable Cloudflare URL Scanner screenshots
 	// when both are set. Screenshots are skipped silently when unset.
@@ -121,10 +123,21 @@ func Load() (*Config, error) {
 		LLMModel:           getStr("HORUS_LLM_MODEL", "gpt-4o-mini"),
 		LLMAPIKey:          getStr("HORUS_LLM_API_KEY", ""),
 		VisionModel:        getStr("HORUS_VISION_MODEL", ""),
+		LLMTriageAll:       getBool("HORUS_LLM_TRIAGE_ALL", true),
 		CFAPIToken:         getStr("HORUS_CF_API_TOKEN", ""),
 		CFAccountID:        getStr("HORUS_CF_ACCOUNT_ID", ""),
 		AlertMinScore:      getInt("HORUS_ALERT_MIN_SCORE", 50),
 		RegistrationOpen:   getBool("HORUS_REGISTRATION_OPEN", true),
+	}
+	// Auto-wire Cloudflare Workers AI when no custom LLM endpoint is provided
+	// and Cloudflare API credentials already exist on the server.
+	if (c.LLMProvider == "auto" || c.LLMProvider == "cloudflare") && c.LLMEndpoint == "" && c.LLMAPIKey == "" && c.CFAPIToken != "" && c.CFAccountID != "" {
+		c.LLMProvider = "cloudflare"
+		c.LLMEndpoint = "https://api.cloudflare.com/client/v4/accounts/" + c.CFAccountID + "/ai/v1/chat/completions"
+		if os.Getenv("HORUS_LLM_MODEL") == "" {
+			c.LLMModel = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+		}
+		c.LLMAPIKey = c.CFAPIToken
 	}
 	c.NRDURLs = resolveNRDURLs(c.NRDURL)
 

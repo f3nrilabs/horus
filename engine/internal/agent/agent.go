@@ -15,6 +15,7 @@ type BrandProfileSuggestion struct {
 // CandidateAnalysisInput feeds all deterministic observations into the analyst.
 type CandidateAnalysisInput struct {
 	BrandName        string
+	BrandKeywords    []string
 	OfficialDomains  []string
 	OfficialText     string
 	CandidateDomain  string

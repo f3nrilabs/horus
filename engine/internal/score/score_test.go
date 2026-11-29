@@ -193,4 +193,20 @@ func TestScoreNewSignalsAndParked(t *testing.T) {
 	if legacy.Score >= 50 {
 		t.Fatalf("expected 26-year-old unrelated domain below alert threshold 50, got %d (%+v)", legacy.Score, legacy.Breakdown)
 	}
+
+	// Live unrelated business without RDAP age or impersonation evidence stays below alert threshold.
+	unrelatedNoAge := Score(Input{
+		Kind:        "tld",
+		Domain:      "a101.ru",
+		Keywords:    []string{"a101"},
+		DNSResolves: true,
+		HTTPStatus:  200,
+		Title:       "Официальный сайт ГК «А101» – новостройки в Новой Москве",
+		HasCert:     true,
+		TLSAgeDays:  12,
+		HasMX:       true,
+	})
+	if unrelatedNoAge.Score >= 50 {
+		t.Fatalf("expected unrelated live site without brand impersonation signals < 50, got %d (%+v)", unrelatedNoAge.Score, unrelatedNoAge.Breakdown)
+	}
 }

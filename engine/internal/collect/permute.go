@@ -154,12 +154,16 @@ func ActiveCandidates(keywords []string, official map[string]bool, maxTotal int)
 			continue
 		}
 		// High-signal SLD typos on .com + primary TLDs.
-		for _, p := range dedupe(append(append(append(
-			omissions(sld),
-			transpositions(sld)...),
-			repetitions(sld)...),
-			append(bitsquats(sld), vowelSwaps(sld)...)...,
-		)) {
+		// Omit single-char deletions on <=4-char brands to avoid 3-letter generic collisions.
+		var sldTypos []Permutation
+		if len(sld) >= 5 {
+			sldTypos = append(sldTypos, omissions(sld)...)
+		}
+		sldTypos = append(sldTypos, transpositions(sld)...)
+		sldTypos = append(sldTypos, repetitions(sld)...)
+		sldTypos = append(sldTypos, bitsquats(sld)...)
+		sldTypos = append(sldTypos, vowelSwaps(sld)...)
+		for _, p := range dedupe(sldTypos) {
 			raw = append(raw, Permutation{Domain: p.Domain + ".com", Kind: p.Kind})
 			raw = append(raw, Permutation{Domain: p.Domain + ".net", Kind: p.Kind})
 		}
@@ -196,14 +200,18 @@ func ActiveCandidates(keywords []string, official map[string]bool, maxTotal int)
 // PermuteSLD generates the SLD-level permutations (insertion, omission,
 // repetition, transposition, vowel-swap, homoglyph, bitsquat) for a bare SLD.
 // The returned Domain values are bare SLDs; the original SLD is not included.
+// For short keywords (<=4 chars), omission and arbitrary insertion are omitted
+// because shrinking a 4-char brand to 3 chars generates heavy generic noise.
 func PermuteSLD(sld string) []Permutation {
 	sld, ok := NormalizeSLD(sld)
 	if !ok {
 		return nil
 	}
 	var out []Permutation
-	out = append(out, insertions(sld)...)
-	out = append(out, omissions(sld)...)
+	if len(sld) >= 5 {
+		out = append(out, insertions(sld)...)
+		out = append(out, omissions(sld)...)
+	}
 	out = append(out, repetitions(sld)...)
 	out = append(out, transpositions(sld)...)
 	out = append(out, vowelSwaps(sld)...)
@@ -321,6 +329,11 @@ func bitsquats(s string) []Permutation {
 	b := []byte(s)
 	for i := 0; i < len(b); i++ {
 		orig := b[i]
+		// Only bit-flip letters: flipping bits in digits ('0'..'9') turns
+		// alphanumeric brands (e.g. a101) into unrelated numbered domains (a103, a105).
+		if orig < 'a' || orig > 'z' {
+			continue
+		}
 		for bit := 0; bit < 8; bit++ {
 			flipped := orig ^ (1 << bit)
 			if flipped == orig || !isHostChar(flipped) {
