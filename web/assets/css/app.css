@@ -2321,6 +2321,8 @@ body[data-mode="boot"] .app {
   margin-bottom: 14px;
 }
 
+.brand-meta-grid > .panel + .panel { margin-top: 0; }
+
 .brand-list-block + .brand-list-block { margin-top: 16px; }
 
 .brand-list-block h3 {
