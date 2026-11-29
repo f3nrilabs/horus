@@ -30,9 +30,9 @@ func (s *Store) GetUserByEmail(email string) (*User, string, error) {
 	var u User
 	var hash string
 	err := s.db.QueryRow(
-		`SELECT id, email, created_at, password_hash FROM users WHERE email = ?`,
+		`SELECT id, email, COALESCE(NULLIF(plan, ''), 'free'), created_at, password_hash FROM users WHERE email = ?`,
 		email,
-	).Scan(&u.ID, &u.Email, &u.CreatedAt, &hash)
+	).Scan(&u.ID, &u.Email, &u.Plan, &u.CreatedAt, &hash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, "", ErrNotFound
 	}
@@ -46,9 +46,9 @@ func (s *Store) GetUserByEmail(email string) (*User, string, error) {
 func (s *Store) GetUserByID(id int64) (*User, error) {
 	var u User
 	err := s.db.QueryRow(
-		`SELECT id, email, created_at FROM users WHERE id = ?`,
+		`SELECT id, email, COALESCE(NULLIF(plan, ''), 'free'), created_at FROM users WHERE id = ?`,
 		id,
-	).Scan(&u.ID, &u.Email, &u.CreatedAt)
+	).Scan(&u.ID, &u.Email, &u.Plan, &u.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -56,6 +56,12 @@ func (s *Store) GetUserByID(id int64) (*User, error) {
 		return nil, fmt.Errorf("store: get user: %w", err)
 	}
 	return &u, nil
+}
+
+// SetUserPlan sets the subscription/capability plan ("free" or "pro").
+func (s *Store) SetUserPlan(userID int64, plan string) error {
+	_, err := s.db.Exec(`UPDATE users SET plan = ? WHERE id = ?`, plan, userID)
+	return err
 }
 
 // ---- brands ----
@@ -81,7 +87,7 @@ func (s *Store) CountBrands(userID int64) (int, error) {
 // ListBrands returns a user's brands (active and inactive).
 func (s *Store) ListBrands(userID int64) ([]Brand, error) {
 	rows, err := s.db.Query(
-		`SELECT id, user_id, name, keywords, official_domains, is_active, created_at
+		`SELECT id, user_id, name, keywords, official_domains, COALESCE(exclusions, ''), COALESCE(baseline_screenshot_path, ''), COALESCE(baseline_captured_at, ''), is_active, created_at
 		 FROM brands WHERE user_id = ? ORDER BY id`,
 		userID,
 	)
@@ -96,7 +102,7 @@ func (s *Store) ListBrands(userID int64) ([]Brand, error) {
 // background scan pipeline).
 func (s *Store) ListAllActiveBrands() ([]Brand, error) {
 	rows, err := s.db.Query(
-		`SELECT id, user_id, name, keywords, official_domains, is_active, created_at
+		`SELECT id, user_id, name, keywords, official_domains, COALESCE(exclusions, ''), COALESCE(baseline_screenshot_path, ''), COALESCE(baseline_captured_at, ''), is_active, created_at
 		 FROM brands WHERE is_active = 1 ORDER BY id`,
 	)
 	if err != nil {
@@ -110,13 +116,14 @@ func scanBrands(rows *sql.Rows) ([]Brand, error) {
 	var out []Brand
 	for rows.Next() {
 		var b Brand
-		var kw, dom string
+		var kw, dom, excl string
 		var active int
-		if err := rows.Scan(&b.ID, &b.UserID, &b.Name, &kw, &dom, &active, &b.CreatedAt); err != nil {
+		if err := rows.Scan(&b.ID, &b.UserID, &b.Name, &kw, &dom, &excl, &b.BaselineScreenshotPath, &b.BaselineCapturedAt, &active, &b.CreatedAt); err != nil {
 			return nil, err
 		}
 		b.Keywords = decodeStrings(kw)
 		b.OfficialDomains = decodeStrings(dom)
+		b.Exclusions = decodeStrings(excl)
 		b.IsActive = active != 0
 		out = append(out, b)
 	}
@@ -125,13 +132,13 @@ func scanBrands(rows *sql.Rows) ([]Brand, error) {
 
 func (s *Store) GetBrand(id int64) (*Brand, error) {
 	var b Brand
-	var kw, dom string
+	var kw, dom, excl string
 	var active int
 	err := s.db.QueryRow(
-		`SELECT id, user_id, name, keywords, official_domains, is_active, created_at
+		`SELECT id, user_id, name, keywords, official_domains, COALESCE(exclusions, ''), COALESCE(baseline_screenshot_path, ''), COALESCE(baseline_captured_at, ''), is_active, created_at
 		 FROM brands WHERE id = ?`,
 		id,
-	).Scan(&b.ID, &b.UserID, &b.Name, &kw, &dom, &active, &b.CreatedAt)
+	).Scan(&b.ID, &b.UserID, &b.Name, &kw, &dom, &excl, &b.BaselineScreenshotPath, &b.BaselineCapturedAt, &active, &b.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -140,8 +147,19 @@ func (s *Store) GetBrand(id int64) (*Brand, error) {
 	}
 	b.Keywords = decodeStrings(kw)
 	b.OfficialDomains = decodeStrings(dom)
+	b.Exclusions = decodeStrings(excl)
 	b.IsActive = active != 0
 	return &b, nil
+}
+
+func (s *Store) UpdateBrandExclusions(id int64, exclusions []string) error {
+	_, err := s.db.Exec(`UPDATE brands SET exclusions = ? WHERE id = ?`, encodeStrings(exclusions), id)
+	return err
+}
+
+func (s *Store) UpdateBrandBaseline(id int64, path, capturedAt string) error {
+	_, err := s.db.Exec(`UPDATE brands SET baseline_screenshot_path = ?, baseline_captured_at = ? WHERE id = ?`, path, capturedAt, id)
+	return err
 }
 
 func (s *Store) UpdateBrand(id int64, name *string, keywords, officialDomains *[]string, isActive *bool) error {

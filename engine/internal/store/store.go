@@ -151,6 +151,22 @@ func (s *Store) Migrate() error {
 	// expected no-op and is ignored.
 	for _, stmt := range []string{
 		`ALTER TABLE candidates ADD COLUMN screenshot_task_uuid TEXT`,
+		`ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'free'`,
+		`ALTER TABLE brands ADD COLUMN exclusions TEXT`,
+		`ALTER TABLE brands ADD COLUMN baseline_screenshot_path TEXT`,
+		`ALTER TABLE brands ADD COLUMN baseline_captured_at TEXT`,
+		`ALTER TABLE candidates ADD COLUMN mx_hosts TEXT`,
+		`ALTER TABLE candidates ADD COLUMN has_spf INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE candidates ADD COLUMN has_dmarc INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE candidates ADD COLUMN html_hash TEXT`,
+		`ALTER TABLE candidates ADD COLUMN has_login_form INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE candidates ADD COLUMN hotlinks_official INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE candidates ADD COLUMN is_parked INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE candidates ADD COLUMN domain_age_days INTEGER`,
+		`ALTER TABLE candidates ADD COLUMN abuse_email TEXT`,
+		`ALTER TABLE candidates ADD COLUMN visual_hash TEXT`,
+		`ALTER TABLE candidates ADD COLUMN visual_similarity REAL`,
+		`ALTER TABLE candidates ADD COLUMN signal_digest TEXT`,
 	} {
 		if _, err := s.db.Exec(stmt); err != nil && !isDuplicateColumn(err) {
 			return fmt.Errorf("store: migrate: %w", err)

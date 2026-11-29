@@ -16,6 +16,8 @@ package collect
 
 import (
 	"strings"
+
+	"golang.org/x/net/idna"
 )
 
 // Permutation kind constants. These are persisted (as part of score_breakdown)
@@ -100,21 +102,95 @@ func NormalizeSLD(s string) (string, bool) {
 	return s, true
 }
 
-// ValidDomain reports whether d is a plausible domain: lowercase letters,
-// digits, hyphens and dots only, with at least one dot-separated label.
+// ValidDomain reports whether d is a plausible domain (ASCII, IDN punycode
+// xn-- labels, or valid internationalized labels convertible via UTS #46 IDNA).
 func ValidDomain(d string) bool {
+	return NormalizeDomain(d) != ""
+}
+
+// NormalizeDomain trims, lowercases, and converts internationalized labels
+// into canonical Punycode ASCII form (e.g. f3пri.com -> xn--f3ri-n3a.com).
+// Returns "" when invalid.
+func NormalizeDomain(d string) string {
 	d = strings.ToLower(strings.TrimSpace(d))
 	d = strings.TrimSuffix(d, ".")
 	if d == "" || len(d) > 253 {
-		return false
+		return ""
 	}
-	for _, r := range d {
+	ascii, err := idna.Lookup.ToASCII(d)
+	if err != nil || ascii == "" || len(ascii) > 253 {
+		return ""
+	}
+	for _, r := range ascii {
 		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '.' {
 			continue
 		}
-		return false
+		return ""
 	}
-	return strings.Contains(d, ".") && !strings.HasPrefix(d, ".") && !strings.HasSuffix(d, ".")
+	if !strings.Contains(ascii, ".") || strings.HasPrefix(ascii, ".") || strings.HasSuffix(ascii, ".") {
+		return ""
+	}
+	return ascii
+}
+
+// DecodeIDN converts a Punycode domain back to its Unicode visual form for
+// homoglyph matching and human display.
+func DecodeIDN(d string) string {
+	u, err := idna.Lookup.ToUnicode(strings.ToLower(strings.TrimSpace(d)))
+	if err != nil || u == "" {
+		return strings.ToLower(strings.TrimSpace(d))
+	}
+	return u
+}
+
+// ActiveCandidates builds a bounded list of high-probability lookalike
+// domains for proactive DNS probing when a brand is onboarded.
+func ActiveCandidates(keywords []string, official map[string]bool, maxTotal int) []Permutation {
+	topTLDs := []string{"com", "net", "org", "io", "co", "app", "xyz", "site", "online"}
+	var raw []Permutation
+	for _, kw := range keywords {
+		sld, ok := NormalizeSLD(kw)
+		if !ok {
+			continue
+		}
+		// High-signal SLD typos on .com + primary TLDs.
+		for _, p := range dedupe(append(append(append(
+			omissions(sld),
+			transpositions(sld)...),
+			repetitions(sld)...),
+			append(bitsquats(sld), vowelSwaps(sld)...)...,
+		)) {
+			raw = append(raw, Permutation{Domain: p.Domain + ".com", Kind: p.Kind})
+			raw = append(raw, Permutation{Domain: p.Domain + ".net", Kind: p.Kind})
+		}
+		// Exact keyword on alternate TLDs + common phishing prefixes.
+		for _, tld := range topTLDs {
+			raw = append(raw, Permutation{Domain: sld + "." + tld, Kind: KindTLD})
+		}
+		for _, tok := range subdomainTokens {
+			raw = append(raw, Permutation{Domain: sld + "-" + tok + ".com", Kind: KindSubstring})
+			raw = append(raw, Permutation{Domain: tok + "-" + sld + ".com", Kind: KindSubstring})
+		}
+		// Homoglyph ASCII punycodes.
+		for _, h := range homoglyphSwaps(sld) {
+			if ascii := NormalizeDomain(h.Domain + ".com"); ascii != "" {
+				raw = append(raw, Permutation{Domain: ascii, Kind: KindHomoglyph})
+			}
+		}
+	}
+	seen := make(map[string]bool, len(raw))
+	out := make([]Permutation, 0, len(raw))
+	for _, p := range raw {
+		if seen[p.Domain] || official[p.Domain] {
+			continue
+		}
+		seen[p.Domain] = true
+		out = append(out, p)
+		if maxTotal > 0 && len(out) >= maxTotal {
+			break
+		}
+	}
+	return out
 }
 
 // PermuteSLD generates the SLD-level permutations (insertion, omission,

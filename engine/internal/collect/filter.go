@@ -2,22 +2,26 @@ package collect
 
 import (
 	"strings"
+
+	"golang.org/x/net/idna"
 )
 
 // BrandFilter matches and classifies observed domains against a single
-// brand's keywords and official domains.
+// brand's keywords, official domains, and negative false-positive exclusions.
 type BrandFilter struct {
-	ID       int64
-	SLD      string            // primary SLD (first label of first official domain, else first keyword)
-	Keywords []string          // lowercase brand keywords
-	Keyword  map[string]bool   // keyword set
-	Official map[string]bool   // official domains (full, lowercase)
-	PermSet  map[string]string // SLD-level permutation label -> kind
+	ID         int64
+	SLD        string            // primary SLD (first label of first official domain, else first keyword)
+	Keywords   []string          // lowercase brand keywords
+	Exclusions []string          // lowercase negative terms (e.g. "canine", "veterinary")
+	Keyword    map[string]bool   // keyword set
+	Official   map[string]bool   // official domains (full, lowercase)
+	PermSet    map[string]string // SLD-level permutation label (Unicode + Punycode) -> kind
 }
 
 // NewBrandFilter builds a filter for one brand. keywords and officialDomains
-// are the brand's raw values; they are normalized here.
-func NewBrandFilter(id int64, keywords, officialDomains []string) *BrandFilter {
+// are the brand's raw values; they are normalized here. Optional exclusions
+// suppress known unrelated domains.
+func NewBrandFilter(id int64, keywords, officialDomains []string, exclusions ...[]string) *BrandFilter {
 	f := &BrandFilter{
 		ID:       id,
 		Keyword:  make(map[string]bool),
@@ -31,8 +35,15 @@ func NewBrandFilter(id int64, keywords, officialDomains []string) *BrandFilter {
 		}
 	}
 	for _, d := range officialDomains {
-		if ValidDomain(d) {
-			f.Official[strings.ToLower(strings.TrimSuffix(strings.TrimSpace(d), "."))] = true
+		if norm := NormalizeDomain(d); norm != "" {
+			f.Official[norm] = true
+		}
+	}
+	for _, list := range exclusions {
+		for _, ex := range list {
+			if clean := strings.ToLower(strings.TrimSpace(ex)); clean != "" {
+				f.Exclusions = append(f.Exclusions, clean)
+			}
 		}
 	}
 	// Primary SLD.
@@ -44,11 +55,19 @@ func NewBrandFilter(id int64, keywords, officialDomains []string) *BrandFilter {
 	if f.SLD == "" && len(f.Keywords) > 0 {
 		f.SLD = f.Keywords[0]
 	}
-	// Build the permutation match set from every keyword (treated as an SLD).
+	// Build the permutation match set from every keyword (both Unicode and
+	// Punycode labels so xn-- homoglyphs from CT/NRD match directly).
 	for _, k := range f.Keywords {
 		for _, p := range PermuteSLD(k) {
 			if _, exists := f.PermSet[p.Domain]; !exists {
 				f.PermSet[p.Domain] = p.Kind
+			}
+			if p.Kind == KindHomoglyph {
+				if ascii, err := idna.Lookup.ToASCII(p.Domain); err == nil && ascii != "" {
+					if _, exists := f.PermSet[ascii]; !exists {
+						f.PermSet[ascii] = KindHomoglyph
+					}
+				}
 			}
 		}
 	}
@@ -80,23 +99,32 @@ func (f *BrandFilter) isOfficial(d string) bool {
 
 // Classify returns the permutation kind for an observed domain, or ok=false
 // when the domain is not a lookalike of this brand (including the brand's own
-// domains, which are never candidates).
+// domains and configured exclusions).
 func (f *BrandFilter) Classify(domain string) (kind string, ok bool) {
-	d := strings.ToLower(strings.TrimSpace(domain))
-	d = strings.TrimSuffix(d, ".")
-	if d == "" || !ValidDomain(d) {
+	d := NormalizeDomain(domain)
+	if d == "" {
 		return "", false
 	}
 	if f.isOfficial(d) {
 		return "", false
 	}
+	unicodeDom := DecodeIDN(d)
+	for _, ex := range f.Exclusions {
+		if strings.Contains(d, ex) || strings.Contains(unicodeDom, ex) {
+			return "", false
+		}
+	}
 
 	labels := strings.Split(d, ".")
-	// Exact permutation match on any label (catches subdomains carrying a
-	// typosquatted label, e.g. "login.f3rn1.com").
+	// Exact permutation match on any label (ASCII or Punycode xn-- label).
 	for _, label := range labels {
 		if k, found := f.PermSet[label]; found {
 			return k, true
+		}
+		if decoded := DecodeIDN(label); decoded != label {
+			if k, found := f.PermSet[decoded]; found {
+				return k, true
+			}
 		}
 	}
 	// Same name on a different TLD, or brand moved into a subdomain.
@@ -110,7 +138,7 @@ func (f *BrandFilter) Classify(domain string) (kind string, ok bool) {
 	}
 	// Loose substring match (e.g. "secure-f3nri.com").
 	for _, kw := range f.Keywords {
-		if strings.Contains(d, kw) {
+		if strings.Contains(d, kw) || strings.Contains(unicodeDom, kw) {
 			return KindSubstring, true
 		}
 	}

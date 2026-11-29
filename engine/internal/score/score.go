@@ -72,9 +72,24 @@ type Input struct {
 	CandidateText string
 	// OfficialText is the visible text from the brand's official domain.
 	OfficialText string
-	// TLSAgeDays is the age of the most recent cert issuance in days
-	// (0 = unknown / not applicable).
+	// TLSAgeDays is the age of the most recent cert issuance in days.
 	TLSAgeDays int
+	// HasCert indicates an HTTPS TLS leaf certificate was observed (allows 0-day fresh certs to score).
+	HasCert bool
+	// HasMX indicates the domain publishes MX mail servers (BEC/phishing email risk).
+	HasMX bool
+	// HasLoginForm indicates an HTML <form> with a password input was detected.
+	HasLoginForm bool
+	// HotlinksOfficial indicates candidate HTML loads assets from an official brand domain.
+	HotlinksOfficial bool
+	// IsParked indicates registrar parking markers were detected without a login form.
+	IsParked bool
+	// HasDomainAge signals whether RDAP returned a valid creation timestamp.
+	HasDomainAge bool
+	// DomainAgeDays is domain age in days from RDAP (when HasDomainAge=true).
+	DomainAgeDays int
+	// VisualSimilarity is the [0,1] perceptual image similarity to the brand baseline screenshot.
+	VisualSimilarity float64
 }
 
 // Result is the computed score and its breakdown.
@@ -149,11 +164,15 @@ func Score(in Input) Result {
 	bd["tld_weight"] = tldWeight
 
 	tlsWeight := 0
-	if in.TLSAgeDays > 0 {
+	if in.HasCert || in.TLSAgeDays > 0 {
+		age := in.TLSAgeDays
+		if age < 0 {
+			age = 0
+		}
 		switch {
-		case in.TLSAgeDays <= 30:
+		case age <= 30:
 			tlsWeight = 8
-		case in.TLSAgeDays <= 90:
+		case age <= 90:
 			tlsWeight = 4
 		}
 	}
@@ -165,7 +184,65 @@ func Score(in Input) Result {
 	bd["content_similarity"] = round(sim, 3)
 	bd["content_weight"] = contentWeight
 
-	total := permWeight + kwWeight + dnsWeight + httpWeight + titleWeight + tldWeight + tlsWeight + contentWeight
+	mxWeight := 0
+	if in.HasMX {
+		mxWeight = 6
+	}
+	bd["has_mx"] = in.HasMX
+	bd["mx_weight"] = mxWeight
+
+	loginWeight := 0
+	if in.HasLoginForm {
+		loginWeight = 18
+	}
+	bd["has_login_form"] = in.HasLoginForm
+	bd["login_form_weight"] = loginWeight
+
+	hotlinkWeight := 0
+	if in.HotlinksOfficial {
+		hotlinkWeight = 20
+	}
+	bd["hotlinks_official"] = in.HotlinksOfficial
+	bd["hotlink_weight"] = hotlinkWeight
+
+	ageWeight := 0
+	if in.HasDomainAge {
+		switch {
+		case in.DomainAgeDays <= 30:
+			ageWeight = 10
+		case in.DomainAgeDays <= 90:
+			ageWeight = 5
+		case in.DomainAgeDays >= 1825 && !in.HotlinksOfficial && !titleKeyword && !in.HasLoginForm && sim < 0.25 && in.VisualSimilarity < 0.70:
+			// Long-established (5+ years) unrelated sites with no impersonation
+			// evidence routinely auto-renew TLS; dampen false alert noise.
+			ageWeight = -12
+		}
+		bd["domain_age_days"] = in.DomainAgeDays
+	}
+	bd["domain_age_weight"] = ageWeight
+
+	visualWeight := 0
+	if in.VisualSimilarity >= 0.78 {
+		visualWeight = int(math.Round(15 * ((in.VisualSimilarity - 0.75) / 0.25)))
+		if visualWeight > 15 {
+			visualWeight = 15
+		}
+		if visualWeight < 0 {
+			visualWeight = 0
+		}
+	}
+	bd["visual_similarity"] = round(in.VisualSimilarity, 3)
+	bd["visual_weight"] = visualWeight
+
+	parkedPenalty := 0
+	if in.IsParked && !in.HasLoginForm && !in.HotlinksOfficial {
+		parkedPenalty = -25
+	}
+	bd["is_parked"] = in.IsParked
+	bd["parked_penalty"] = parkedPenalty
+
+	total := permWeight + kwWeight + dnsWeight + httpWeight + titleWeight + tldWeight + tlsWeight + contentWeight +
+		mxWeight + loginWeight + hotlinkWeight + ageWeight + visualWeight + parkedPenalty
 	if total > 100 {
 		total = 100
 	}

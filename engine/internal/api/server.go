@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	"f3nri.com/horus/internal/agent"
 	"f3nri.com/horus/internal/alert"
 	"f3nri.com/horus/internal/config"
 	"f3nri.com/horus/internal/store"
@@ -16,15 +17,28 @@ import (
 
 // Server wires the HTTP handlers to the store and alert dispatcher.
 type Server struct {
-	cfg   *config.Config
-	store *store.Store
-	alert *alert.Dispatcher
-	log   *slog.Logger
+	cfg            *config.Config
+	store          *store.Store
+	alert          *alert.Dispatcher
+	agent          agent.Suite
+	onBrandCreated func(store.Brand)
+	log            *slog.Logger
 }
 
 // New builds a Server.
 func New(cfg *config.Config, st *store.Store, al *alert.Dispatcher, log *slog.Logger) *Server {
-	return &Server{cfg: cfg, store: st, alert: al, log: log}
+	return &Server{
+		cfg:   cfg,
+		store: st,
+		alert: al,
+		agent: agent.NewClient(cfg.LLMProvider, cfg.LLMEndpoint, cfg.LLMModel, cfg.VisionModel, cfg.LLMAPIKey),
+		log:   log,
+	}
+}
+
+// SetOnBrandCreated registers an async callback fired after a brand is created.
+func (s *Server) SetOnBrandCreated(fn func(store.Brand)) {
+	s.onBrandCreated = fn
 }
 
 // Handler returns the fully-routed HTTP handler (Go 1.22 method patterns).
@@ -67,12 +81,14 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/me", s.requireAuth(s.handleMe))
 	mux.Handle("GET /api/brands", s.requireAuth(s.handleListBrands))
 	mux.Handle("POST /api/brands", s.requireAuth(s.handleCreateBrand))
+	mux.Handle("POST /api/brands/suggest", s.requireAuth(s.handleSuggestBrand))
 	mux.Handle("PATCH /api/brands/{id}", s.requireAuth(s.handleUpdateBrand))
 	mux.Handle("DELETE /api/brands/{id}", s.requireAuth(s.handleDeleteBrand))
 
 	mux.Handle("GET /api/findings", s.requireAuth(s.handleListFindings))
 	mux.Handle("GET /api/findings/{id}", s.requireAuth(s.handleGetFinding))
 	mux.Handle("GET /api/findings/{id}/screenshot", s.requireAuth(s.handleFindingScreenshot))
+	mux.Handle("GET /api/findings/{id}/abuse-report", s.requireAuth(s.handleAbuseReport))
 	mux.Handle("POST /api/findings/{id}/review", s.requireAuth(s.handleReviewFinding))
 
 	mux.Handle("GET /api/channels", s.requireAuth(s.handleListChannels))

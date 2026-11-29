@@ -2,14 +2,18 @@ package api
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"golang.org/x/crypto/bcrypt"
 
+	"f3nri.com/horus/internal/agent"
 	"f3nri.com/horus/internal/alert"
+	"f3nri.com/horus/internal/collect"
 	"f3nri.com/horus/internal/store"
+	"f3nri.com/horus/internal/verify"
 )
 
 const (
@@ -107,10 +111,13 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	for _, b := range brands {
 		list = append(list, s.buildBrandResponse(b))
 	}
+	ent := agent.EntitlementsFor(u.Plan)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"email":      u.Email,
-		"created_at": u.CreatedAt,
-		"brands":     list,
+		"email":        u.Email,
+		"plan":         ent.Plan,
+		"entitlements": ent,
+		"created_at":   u.CreatedAt,
+		"brands":       list,
 	})
 }
 
@@ -185,13 +192,14 @@ func (s *Server) handleCreateBrand(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid official_domains (lowercase letters, digits, hyphens, dots only)")
 		return
 	}
+	ent := agent.EntitlementsFor(u.Plan)
 	n, err := s.store.CountBrands(u.ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	if n >= maxBrandsPerUser {
-		writeError(w, http.StatusForbidden, "brand limit reached (5)")
+	if n >= ent.MaxBrands {
+		writeError(w, http.StatusForbidden, fmt.Sprintf("brand limit reached (%d)", ent.MaxBrands))
 		return
 	}
 
@@ -205,7 +213,56 @@ func (s *Server) handleCreateBrand(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
+	if s.onBrandCreated != nil {
+		s.onBrandCreated(*b)
+	}
 	writeJSON(w, http.StatusOK, s.buildBrandResponse(*b))
+}
+
+// handleSuggestBrand assists onboarding with either AI strategy (for entitled
+// plans) or deterministic keyword/permutation previews (for free plan).
+func (s *Server) handleSuggestBrand(w http.ResponseWriter, r *http.Request) {
+	u := userFrom(r.Context())
+	var req struct {
+		Name            string   `json:"name"`
+		OfficialDomains []string `json:"official_domains"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	if !validName(req.Name) {
+		writeError(w, http.StatusBadRequest, "invalid brand name")
+		return
+	}
+	domains, ok := normalizeDomains(req.OfficialDomains)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "invalid official_domains")
+		return
+	}
+	ent := agent.EntitlementsFor(u.Plan)
+	if ent.AgentOnboarding && s.agent != nil && s.agent.Enabled() {
+		v := verify.NewVerifier(s.cfg)
+		fr := v.Fetch(r.Context(), domains[0])
+		if sug, err := s.agent.SuggestBrand(r.Context(), req.Name, domains[0], fr.Title, fr.Text); err == nil && sug != nil {
+			writeJSON(w, http.StatusOK, map[string]any{
+				"agent_enabled": true,
+				"suggestion":    sug,
+			})
+			return
+		}
+	}
+	sld := strings.Split(domains[0], ".")[0]
+	detKeywords := []string{sld, sld + "-login", sld + "-verify", sld + "-support"}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"agent_enabled": ent.AgentOnboarding,
+		"suggestion": agent.BrandProfileSuggestion{
+			SuggestedKeywords: detKeywords,
+			Exclusions:        []string{},
+			Industry:          "deterministic",
+			Notes:             fmt.Sprintf("%d permutations active via deterministic engine.", len(collect.PermuteSLD(sld))),
+			Source:            "deterministic",
+		},
+	})
 }
 
 func (s *Server) handleUpdateBrand(w http.ResponseWriter, r *http.Request) {
@@ -387,9 +444,104 @@ func (s *Server) handleGetFinding(w http.ResponseWriter, r *http.Request) {
 	}
 
 	obj := findingToMap(*f)
+	if enr, err := s.store.GetCandidateEnrichment(id); err == nil {
+		obj["mx_hosts"] = enr.MXHosts
+		obj["has_spf"] = enr.HasSPF
+		obj["has_dmarc"] = enr.HasDMARC
+		obj["html_hash"] = enr.HTMLHash
+		obj["has_login_form"] = enr.HasLoginForm
+		obj["hotlinks_official"] = enr.HotlinksOfficial
+		obj["is_parked"] = enr.IsParked
+		if enr.DomainAgeDays >= 0 {
+			obj["domain_age_days"] = enr.DomainAgeDays
+		}
+		if enr.AbuseEmail != "" {
+			obj["abuse_email"] = enr.AbuseEmail
+		}
+		if enr.VisualHash != "" {
+			obj["visual_hash"] = enr.VisualHash
+			obj["visual_similarity"] = enr.VisualSimilarity
+		}
+	}
 	obj["evidence"] = evidence
 	obj["timeline"] = timeline
 	writeJSON(w, http.StatusOK, obj)
+}
+
+// handleAbuseReport generates a ready-to-send registrar/hosting takedown packet
+// backed solely by verified observations recorded for this finding.
+func (s *Server) handleAbuseReport(w http.ResponseWriter, r *http.Request) {
+	u := userFrom(r.Context())
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		findingNotFound(w)
+		return
+	}
+	f, err := s.store.GetFindingForUser(id, u.ID)
+	if err != nil {
+		findingNotFound(w)
+		return
+	}
+	brand, err := s.store.GetBrand(f.BrandID)
+	if err != nil {
+		findingNotFound(w)
+		return
+	}
+	enr, _ := s.store.GetCandidateEnrichment(id)
+	evidence, _ := s.store.ListEvidence(id)
+
+	var body strings.Builder
+	fmt.Fprintf(&body, "Subject: Brand Impersonation / Phishing Abuse Report — %s\n\n", f.Domain)
+	fmt.Fprintf(&body, "Target Brand: %s (Official: %s)\n", brand.Name, strings.Join(brand.OfficialDomains, ", "))
+	fmt.Fprintf(&body, "Reported Domain: %s\n", f.Domain)
+	fmt.Fprintf(&body, "Risk Score: %d / 100\n", f.Score)
+	fmt.Fprintf(&body, "First Observed (UTC): %s\n", f.FirstSeen)
+	fmt.Fprintf(&body, "Last Observed (UTC): %s\n", f.LastSeen)
+	if len(f.IPAddresses) > 0 {
+		fmt.Fprintf(&body, "Resolved IPs: %s\n", strings.Join(f.IPAddresses, ", "))
+	}
+	if enr.Registrar != "" || f.Registrar != "" {
+		reg := enr.Registrar
+		if reg == "" {
+			reg = f.Registrar
+		}
+		fmt.Fprintf(&body, "Registrar: %s\n", reg)
+	}
+	if enr.DomainAgeDays >= 0 {
+		fmt.Fprintf(&body, "Domain Age (RDAP): %d days\n", enr.DomainAgeDays)
+	}
+	if f.HTTPStatus > 0 {
+		fmt.Fprintf(&body, "HTTP Probe: status %d | Title: %q\n", f.HTTPStatus, f.Title)
+	}
+	if enr.HTMLHash != "" {
+		fmt.Fprintf(&body, "HTTP Body SHA-256: %s\n", enr.HTMLHash)
+	}
+	if enr.HasLoginForm {
+		body.WriteString("Intent Indicator: Credential / password input form observed\n")
+	}
+	if enr.HotlinksOfficial {
+		body.WriteString("Asset Theft: Page hotlinks assets directly from official brand domain\n")
+	}
+	if len(enr.MXHosts) > 0 {
+		fmt.Fprintf(&body, "Mail Infrastructure (MX): %s\n", strings.Join(enr.MXHosts, ", "))
+	}
+	if f.TLSIssuer != "" {
+		fmt.Fprintf(&body, "TLS Issuer: %s\n", f.TLSIssuer)
+	}
+	body.WriteString("\nRecorded Evidence Timeline:\n")
+	for _, ev := range evidence {
+		fmt.Fprintf(&body, "- [%s] (%s) %s\n", ev.ObservedAt, ev.Kind, ev.Summary)
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"finding_id":    f.ID,
+		"domain":        f.Domain,
+		"abuse_email":   enr.AbuseEmail,
+		"registrar":     enr.Registrar,
+		"html_sha256":   enr.HTMLHash,
+		"report_text":   body.String(),
+		"evidence_rows": len(evidence),
+	})
 }
 
 func (s *Server) handleReviewFinding(w http.ResponseWriter, r *http.Request) {

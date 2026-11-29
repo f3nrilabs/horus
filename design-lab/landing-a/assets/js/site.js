@@ -18,25 +18,26 @@
 
   if (bar && glow && fine.matches) {
     var style = getComputedStyle(glow);
-    var breath = parseFloat(style.getPropertyValue("--spectrum-breath")) || 0.04;
-    var period = parseFloat(style.getPropertyValue("--spectrum-breath-period")) || 3200;
-    var bloom = parseFloat(style.getPropertyValue("--spectrum-bloom")) || 0.3;
-    var x = 0, target = 0, vel = 0, last = 0, raf = 0, entered = 0;
+    var breath = Number.parseFloat(style.getPropertyValue("--spectrum-breath")) || 0.04;
+    var period = Number.parseFloat(style.getPropertyValue("--spectrum-breath-period")) || 3200;
+    var bloom = Number.parseFloat(style.getPropertyValue("--spectrum-bloom")) || 0.3;
+    var x = 0, target = 0, vel = 0, entered = 0, last = performance.now(), raf = 0;
 
-    var tick = function (t) {
-      var dt = Math.min((t - last) / 1000, 0.05);
-      last = t;
+    var tick = function (now) {
+      var dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
       var diff = target - x;
       vel += (diff * 170 - vel * 21) * dt;
       x += vel * dt;
-      var since = (t - entered) / 1000;
-      var scale = 1 + Math.sin((t / period) * 2 * Math.PI) * breath -
+      var since = (now - entered) / 1000;
+      var scale = 1 + Math.sin((now / period) * 2 * Math.PI) * breath -
         bloom * Math.exp(-7 * since) * Math.cos(10 * since);
       var widen = 1 + Math.min(Math.abs(vel) / 200, 0.25);
       glow.style.transform =
-        "translateX(" + x + "px) translateX(-50%) scaleX(" + widen * scale + ") scaleY(" + 1 / Math.sqrt(scale) + ")";
-      var active = Math.abs(diff) > 0.3 || Math.abs(vel) > 0.3 || bar.matches(":hover");
-      raf = active ? requestAnimationFrame(tick) : 0;
+        "translateX(" + x + "px) translateX(-50%) scaleX(" + (widen * scale) + ") scaleY(" + (1 / Math.sqrt(scale)) + ")";
+      raf = Math.abs(diff) > 0.3 || Math.abs(vel) > 0.3 || bar.matches(":hover")
+        ? requestAnimationFrame(tick)
+        : 0;
     };
 
     var measure = function (ev) {
@@ -51,13 +52,13 @@
       vel = 0;
       entered = performance.now();
       bar.classList.add("is-lit");
-      raf = raf || requestAnimationFrame(tick);
+      if (!raf) raf = requestAnimationFrame(tick);
     });
 
     bar.addEventListener("pointermove", function (ev) {
       if (ev.pointerType !== "mouse") return;
       measure(ev);
-      raf = raf || requestAnimationFrame(tick);
+      if (!raf) raf = requestAnimationFrame(tick);
     });
 
     bar.addEventListener("pointerleave", function () {

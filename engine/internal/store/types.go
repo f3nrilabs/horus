@@ -7,18 +7,22 @@ package store
 type User struct {
 	ID        int64  `json:"id"`
 	Email     string `json:"email"`
+	Plan      string `json:"plan"`
 	CreatedAt string `json:"created_at"`
 }
 
 // Brand is a monitored brand.
 type Brand struct {
-	ID              int64    `json:"id"`
-	UserID          int64    `json:"-"`
-	Name            string   `json:"name"`
-	Keywords        []string `json:"keywords"`
-	OfficialDomains []string `json:"official_domains"`
-	IsActive        bool     `json:"is_active"`
-	CreatedAt       string   `json:"created_at"`
+	ID                     int64    `json:"id"`
+	UserID                 int64    `json:"-"`
+	Name                   string   `json:"name"`
+	Keywords               []string `json:"keywords"`
+	OfficialDomains        []string `json:"official_domains"`
+	Exclusions             []string `json:"exclusions,omitempty"`
+	BaselineScreenshotPath string   `json:"-"`
+	BaselineCapturedAt     string   `json:"-"`
+	IsActive               bool     `json:"is_active"`
+	CreatedAt              string   `json:"created_at"`
 }
 
 // BrandStats is the per-brand rollup embedded in the brand listing.
@@ -80,12 +84,32 @@ const (
 	EvidenceContent    = "content"
 	EvidenceScreenshot = "screenshot"
 	EvidenceWhois      = "whois"
+	EvidenceVisual     = "visual"
+	EvidenceAgent      = "agent"
 )
 
 // CandidateToVerify is a lightweight row used by the verification pass.
 type CandidateToVerify struct {
-	ID      int64
-	BrandID int64
-	Domain  string
-	Kind    string
+	ID          int64
+	BrandID     int64
+	Domain      string
+	Kind        string
+	PreviousSig string
+}
+
+// CandidateEnrichment carries extended live verification signals stored alongside
+// the core fields.
+type CandidateEnrichment struct {
+	MXHosts          []string
+	HasSPF           bool
+	HasDMARC         bool
+	HTMLHash         string
+	HasLoginForm     bool
+	HotlinksOfficial bool
+	IsParked         bool
+	Registrar        string
+	DomainAgeDays    int
+	AbuseEmail       string
+	VisualHash       string
+	VisualSimilarity float64
 }

@@ -220,7 +220,7 @@ func (s *Store) ListFindings(userID int64, brandID *int64, status, sort, order s
 // ListCandidatesToVerify returns candidates that need (re)verification,
 // ordered oldest-first, capped at limit (0 = unlimited).
 func (s *Store) ListCandidatesToVerify(limit int) ([]CandidateToVerify, error) {
-	query := `SELECT id, brand_id, domain, kind FROM candidates
+	query := `SELECT id, brand_id, domain, kind, COALESCE(signal_digest, '') FROM candidates
 		WHERE status != 'benign'
 		  AND (last_verified_at IS NULL OR last_verified_at < last_seen)
 		ORDER BY first_seen ASC`
@@ -229,6 +229,27 @@ func (s *Store) ListCandidatesToVerify(limit int) ([]CandidateToVerify, error) {
 		query += ` LIMIT ?`
 		args = append(args, limit)
 	}
+	return s.scanCandidatesToVerify(query, args...)
+}
+
+// ListStaleCandidates returns non-benign candidates whose last verification is
+// older than cutoff (RFC3339), so dormant/parked domains are periodically
+// re-checked for phishing activation.
+func (s *Store) ListStaleCandidates(limit int, cutoff string) ([]CandidateToVerify, error) {
+	query := `SELECT id, brand_id, domain, kind, COALESCE(signal_digest, '') FROM candidates
+		WHERE status != 'benign'
+		  AND last_verified_at IS NOT NULL
+		  AND last_verified_at < ?
+		ORDER BY last_verified_at ASC`
+	args := []any{cutoff}
+	if limit > 0 {
+		query += ` LIMIT ?`
+		args = append(args, limit)
+	}
+	return s.scanCandidatesToVerify(query, args...)
+}
+
+func (s *Store) scanCandidatesToVerify(query string, args ...any) ([]CandidateToVerify, error) {
 	rows, err := s.db.Query(query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("store: list candidates to verify: %w", err)
@@ -237,7 +258,7 @@ func (s *Store) ListCandidatesToVerify(limit int) ([]CandidateToVerify, error) {
 	var out []CandidateToVerify
 	for rows.Next() {
 		var c CandidateToVerify
-		if err := rows.Scan(&c.ID, &c.BrandID, &c.Domain, &c.Kind); err != nil {
+		if err := rows.Scan(&c.ID, &c.BrandID, &c.Domain, &c.Kind, &c.PreviousSig); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
@@ -600,4 +621,114 @@ func (s *Store) SetCandidateAlertState(id int64, at, band string) error {
 		return fmt.Errorf("store: set candidate alert state: %w", err)
 	}
 	return nil
+}
+
+// UpdateCandidateEnriched persists MX/SPF/DMARC, HTML intent/hash, RDAP, and
+// state-change digest alongside the base verification columns.
+func (s *Store) UpdateCandidateEnriched(id int64, e CandidateEnrichment, sigDigest string) error {
+	b2i := func(v bool) int {
+		if v {
+			return 1
+		}
+		return 0
+	}
+	_, err := s.db.Exec(
+		`UPDATE candidates SET
+			mx_hosts = ?, has_spf = ?, has_dmarc = ?,
+			html_hash = ?, has_login_form = ?, hotlinks_official = ?, is_parked = ?,
+			registrar = CASE WHEN ? != '' THEN ? ELSE registrar END,
+			domain_age_days = ?, abuse_email = ?, signal_digest = ?
+		 WHERE id = ?`,
+		encodeStrings(e.MXHosts), b2i(e.HasSPF), b2i(e.HasDMARC),
+		e.HTMLHash, b2i(e.HasLoginForm), b2i(e.HotlinksOfficial), b2i(e.IsParked),
+		e.Registrar, e.Registrar,
+		e.DomainAgeDays, e.AbuseEmail, sigDigest,
+		id,
+	)
+	if err != nil {
+		return fmt.Errorf("store: update candidate enriched: %w", err)
+	}
+	return nil
+}
+
+// GetCandidateEnrichment reads extended verification fields for abuse reports
+// and visual/agent analysis.
+func (s *Store) GetCandidateEnrichment(id int64) (CandidateEnrichment, error) {
+	var e CandidateEnrichment
+	var mx string
+	var spf, dmarc, login, hotlink, parked int
+	var age sql.NullInt64
+	err := s.db.QueryRow(
+		`SELECT COALESCE(mx_hosts, '[]'), has_spf, has_dmarc, COALESCE(html_hash, ''),
+			has_login_form, hotlinks_official, is_parked, COALESCE(registrar, ''),
+			domain_age_days, COALESCE(abuse_email, ''), COALESCE(visual_hash, ''),
+			COALESCE(visual_similarity, 0)
+		 FROM candidates WHERE id = ?`,
+		id,
+	).Scan(
+		&mx, &spf, &dmarc, &e.HTMLHash,
+		&login, &hotlink, &parked, &e.Registrar,
+		&age, &e.AbuseEmail, &e.VisualHash, &e.VisualSimilarity,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return e, ErrNotFound
+	}
+	if err != nil {
+		return e, fmt.Errorf("store: get candidate enrichment: %w", err)
+	}
+	e.MXHosts = decodeStrings(mx)
+	e.HasSPF = spf != 0
+	e.HasDMARC = dmarc != 0
+	e.HasLoginForm = login != 0
+	e.HotlinksOfficial = hotlink != 0
+	e.IsParked = parked != 0
+	if age.Valid {
+		e.DomainAgeDays = int(age.Int64)
+	} else {
+		e.DomainAgeDays = -1
+	}
+	return e, nil
+}
+
+// SetCandidateVisual records the perceptual hash and similarity score.
+func (s *Store) SetCandidateVisual(id int64, vhash string, similarity float64) error {
+	_, err := s.db.Exec(
+		`UPDATE candidates SET visual_hash = ?, visual_similarity = ? WHERE id = ?`,
+		vhash, similarity, id,
+	)
+	return err
+}
+
+// ClearExpiredScreenshots clears screenshot_path on candidates whose last_seen
+// is older than cutoff and returns those paths for file removal.
+func (s *Store) ClearExpiredScreenshots(cutoff string) ([]string, error) {
+	rows, err := s.db.Query(
+		`SELECT id, screenshot_path FROM candidates
+		 WHERE screenshot_path IS NOT NULL AND screenshot_path != '' AND last_seen < ?`,
+		cutoff,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int64
+	var paths []string
+	for rows.Next() {
+		var id int64
+		var p string
+		if err := rows.Scan(&id, &p); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+		paths = append(paths, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		if _, err := s.db.Exec(`UPDATE candidates SET screenshot_path = NULL WHERE id = ?`, id); err != nil {
+			return paths, err
+		}
+	}
+	return paths, nil
 }

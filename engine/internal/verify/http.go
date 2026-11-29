@@ -2,6 +2,8 @@ package verify
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"net"
@@ -25,12 +27,16 @@ const maxBodyRead = 512 << 10
 
 // FetchResult is the outcome of an HTTP GET against a candidate.
 type FetchResult struct {
-	Status        int       // HTTP status code, 0 if no response
-	Title         string    // <title> content
-	TLSIssuer     string    // TLS certificate issuer CN (empty if unknown)
-	CertNotBefore time.Time // TLS cert issuance time (zero if unknown)
-	Text          string    // visible text snippet for content similarity
-	FinalURL      string
+	Status           int       // HTTP status code, 0 if no response
+	Title            string    // <title> content
+	TLSIssuer        string    // TLS certificate issuer CN (empty if unknown)
+	CertNotBefore    time.Time // TLS cert issuance time (zero if unknown)
+	Text             string    // visible text snippet for content similarity
+	FinalURL         string
+	HTMLHash         string // SHA-256 hex digest of bounded response body
+	HasLoginForm     bool   // true when <form> + password/credential input detected
+	HotlinksOfficial bool   // true when HTML loads assets/links from an official domain
+	IsParked         bool   // true when known registrar parking markers are matched
 }
 
 var (
@@ -38,7 +44,27 @@ var (
 	scriptStyleRe = regexp.MustCompile(`(?is)<(script|style)[^>]*>.*?</(script|style)>`)
 	tagRe         = regexp.MustCompile(`(?s)<[^>]*>`)
 	wsRe          = regexp.MustCompile(`\s+`)
+	passwordRe    = regexp.MustCompile(`(?is)<input[^>]*type\s*=\s*["']?password["']?`)
+	formRe        = regexp.MustCompile(`(?is)<form\b`)
+	attrURLRe     = regexp.MustCompile(`(?is)(?:src|href)\s*=\s*["'](https?://[^"'\s>]+)`)
 )
+
+var parkedMarkers = []string{
+	"this domain is for sale",
+	"buy this domain",
+	"domain is parked",
+	"courtesy of godaddy",
+	"godaddy.com/domainsearch",
+	"sedoparking.com",
+	"parkingcrew.net",
+	"bodis.com",
+	"dan.com/buy-domain",
+	"afternic.com",
+	"hugedomains.com",
+	"domainhasexpired",
+	"is registered at namecheap",
+	"future home of something quite cool",
+}
 
 // noProxy disables proxy-from-environment so verification requests always go
 // direct (and so a configured proxy cannot bypass the SSRF guard).
@@ -92,11 +118,15 @@ func redirectPolicy(max int, guard func(context.Context, string) error) func(*ht
 }
 
 // Fetch attempts HTTPS then HTTP and returns the first response observed.
-// A response with any HTTP status counts as observed; only connection-level
-// failures (no response) produce an empty result.
 func (v *Verifier) Fetch(ctx context.Context, domain string) *FetchResult {
+	return v.FetchForBrand(ctx, domain, nil)
+}
+
+// FetchForBrand fetches domain and evaluates brand-specific HTML indicators
+// (login forms, official asset hotlinking, and registrar parking markers).
+func (v *Verifier) FetchForBrand(ctx context.Context, domain string, officialDomains []string) *FetchResult {
 	for _, scheme := range []string{"https", "http"} {
-		res, err := v.fetchOnce(ctx, scheme+"://"+strings.TrimPrefix(domain, scheme+"://"))
+		res, err := v.fetchOnce(ctx, scheme+"://"+strings.TrimPrefix(domain, scheme+"://"), officialDomains)
 		if err == nil {
 			return res
 		}
@@ -108,7 +138,7 @@ func (v *Verifier) Fetch(ctx context.Context, domain string) *FetchResult {
 	return &FetchResult{}
 }
 
-func (v *Verifier) fetchOnce(ctx context.Context, rawurl string) (*FetchResult, error) {
+func (v *Verifier) fetchOnce(ctx context.Context, rawurl string, officialDomains []string) (*FetchResult, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawurl, nil)
 	if err != nil {
 		return nil, err
@@ -124,15 +154,61 @@ func (v *Verifier) fetchOnce(ctx context.Context, rawurl string) (*FetchResult, 
 
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, maxBodyRead))
 	title, text := extractText(body)
+	sum := sha256.Sum256(body)
+	hasForm, hotlinks, parked := inspectHTMLSignals(body, title, text, officialDomains)
 
 	return &FetchResult{
-		Status:        resp.StatusCode,
-		Title:         title,
-		TLSIssuer:     tlsIssuer(resp),
-		CertNotBefore: certNotBefore(resp),
-		Text:          text,
-		FinalURL:      resp.Request.URL.String(),
+		Status:           resp.StatusCode,
+		Title:            title,
+		TLSIssuer:        tlsIssuer(resp),
+		CertNotBefore:    certNotBefore(resp),
+		Text:             text,
+		FinalURL:         resp.Request.URL.String(),
+		HTMLHash:         hex.EncodeToString(sum[:]),
+		HasLoginForm:     hasForm,
+		HotlinksOfficial: hotlinks,
+		IsParked:         parked,
 	}, nil
+}
+
+func inspectHTMLSignals(body []byte, title, text string, officialDomains []string) (hasLogin, hotlinks, parked bool) {
+	raw := string(body)
+	lowerRaw := strings.ToLower(raw)
+	hasLogin = formRe.MatchString(raw) && passwordRe.MatchString(raw)
+
+	if len(officialDomains) > 0 {
+		for _, m := range attrURLRe.FindAllStringSubmatch(raw, 40) {
+			if len(m) < 2 {
+				continue
+			}
+			u, err := url.Parse(m[1])
+			if err != nil {
+				continue
+			}
+			host := strings.ToLower(u.Hostname())
+			for _, off := range officialDomains {
+				off = strings.ToLower(strings.TrimSpace(off))
+				if off != "" && (host == off || strings.HasSuffix(host, "."+off)) {
+					hotlinks = true
+					break
+				}
+			}
+			if hotlinks {
+				break
+			}
+		}
+	}
+
+	if !hasLogin {
+		combined := strings.ToLower(title + " " + text + " " + lowerRaw)
+		for _, marker := range parkedMarkers {
+			if strings.Contains(combined, marker) {
+				parked = true
+				break
+			}
+		}
+	}
+	return hasLogin, hotlinks, parked
 }
 
 func tlsIssuer(resp *http.Response) string {

@@ -3,6 +3,7 @@ package verify
 import (
 	"context"
 	"net"
+	"strings"
 	"time"
 )
 
@@ -42,4 +43,53 @@ func (v *Verifier) Resolve(ctx context.Context, domain string) (ips []string, ok
 		}
 	}
 	return out, len(out) > 0
+}
+
+// EmailSignals reports mail infrastructure for domain (MX records, SPF, DMARC).
+// Lookalikes with MX records can conduct BEC/phishing email even without HTTP.
+type EmailSignals struct {
+	MXHosts  []string
+	HasSPF   bool
+	HasDMARC bool
+}
+
+// LookupEmailSignals inspects MX, root TXT (SPF), and _dmarc TXT records
+// through the pinned, rate-limited resolver.
+func (v *Verifier) LookupEmailSignals(ctx context.Context, domain string) EmailSignals {
+	var sig EmailSignals
+	if err := v.limiter.Wait(ctx); err != nil {
+		return sig
+	}
+	mxs, err := v.resolver.LookupMX(ctx, domain)
+	if err == nil && len(mxs) > 0 {
+		for _, mx := range mxs {
+			h := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(mx.Host)), ".")
+			if h != "" && h != "." {
+				sig.MXHosts = append(sig.MXHosts, h)
+			}
+		}
+	}
+
+	if err := v.limiter.Wait(ctx); err == nil {
+		if txts, err := v.resolver.LookupTXT(ctx, domain); err == nil {
+			for _, t := range txts {
+				if strings.Contains(strings.ToLower(t), "v=spf1") {
+					sig.HasSPF = true
+					break
+				}
+			}
+		}
+	}
+
+	if err := v.limiter.Wait(ctx); err == nil {
+		if txts, err := v.resolver.LookupTXT(ctx, "_dmarc."+domain); err == nil {
+			for _, t := range txts {
+				if strings.Contains(strings.ToLower(t), "v=dmarc1") {
+					sig.HasDMARC = true
+					break
+				}
+			}
+		}
+	}
+	return sig
 }

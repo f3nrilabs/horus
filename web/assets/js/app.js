@@ -174,14 +174,10 @@
     return '<span class="pill pill-neutral">&mdash;</span>';
   }
 
-  function pageHead(kicker, title, subHtml, actionsHtml, opts) {
-    var showRefresh = !opts || opts.refresh !== false;
-    var refreshBtn = showRefresh
-      ? '<button class="btn btn-ghost btn-sm desktop-refresh" type="button" data-action="refresh-route" aria-label="Refresh data" title="Refresh data">' + icon('i-refresh') + 'Refresh</button>'
-      : '';
-    var actions = (actionsHtml || '') + refreshBtn;
+  function pageHead(kicker, title, subHtml, actionsHtml) {
+    var actions = actionsHtml || '';
     return '<div class="page-head"><div>' +
-      '<p class="kicker">' + esc(kicker) + '</p>' +
+      (kicker ? '<p class="kicker">' + esc(kicker) + '</p>' : '') +
       '<h1>' + esc(title) + '</h1>' +
       (subHtml ? '<p class="page-sub">' + subHtml + '</p>' : '') +
       '</div>' +
@@ -440,14 +436,14 @@
   /* ------------------------------------------------------------------ */
 
   var NAV_META = {
-    overview: { title: 'Overview', crumb: 'HORUS / MONITOR', nav: 'overview' },
-    findings: { title: 'Findings', crumb: 'HORUS / MONITOR', nav: 'findings' },
-    finding: { title: 'Finding', crumb: 'HORUS / FINDINGS', nav: 'findings' },
-    brands: { title: 'Brands', crumb: 'HORUS / MONITOR', nav: 'brands' },
-    brand: { title: 'Brand', crumb: 'HORUS / BRANDS', nav: 'brands' },
-    channels: { title: 'Channels', crumb: 'HORUS / MONITOR', nav: 'channels' },
-    login: { title: 'Sign in', crumb: 'HORUS / ACCOUNT', nav: null },
-    register: { title: 'Create account', crumb: 'HORUS / ACCOUNT', nav: null }
+    overview: { title: 'Overview', crumb: 'Horus', nav: 'overview' },
+    findings: { title: 'Findings', crumb: 'Horus', nav: 'findings' },
+    finding: { title: 'Finding detail', crumb: 'Findings', nav: 'findings' },
+    brands: { title: 'Brands', crumb: 'Horus', nav: 'brands' },
+    brand: { title: 'Brand detail', crumb: 'Brands', nav: 'brands' },
+    channels: { title: 'Channels', crumb: 'Horus', nav: 'channels' },
+    login: { title: 'Sign in', crumb: 'Account', nav: null },
+    register: { title: 'Create account', crumb: 'Account', nav: null }
   };
 
   function setChrome(routeName) {
@@ -470,6 +466,16 @@
     var email = state.me && state.me.email ? state.me.email : '\u2014';
     els.accountEmail.textContent = email;
     els.accountEmail.title = email;
+    if (els.accountPlan) {
+      var plan = state.me && state.me.plan ? String(state.me.plan).toLowerCase() : '';
+      if (plan) {
+        els.accountPlan.textContent = plan;
+        els.accountPlan.dataset.plan = plan;
+        els.accountPlan.hidden = false;
+      } else {
+        els.accountPlan.hidden = true;
+      }
+    }
   }
 
   function openNav() {
@@ -695,36 +701,44 @@
       notices += banner('warn', esc(state.authNotice), '');
     }
 
-    var aside = '<aside class="auth-aside" aria-label="About Horus">' +
+    var header = '<header class="auth-header">' +
+      '<div class="auth-bar">' +
       '<a class="brand" href="index.html" aria-label="Horus home">' +
       '<svg class="brand-eye" viewBox="0 0 128 128" aria-hidden="true"><use href="#i-eye"/></svg>' +
       '<span class="wordmark">horus<span class="wordmark-u">_</span></span></a>' +
-      '<div class="auth-copy">' +
-      '<p class="kicker">BRAND IMPERSONATION MONITOR</p>' +
-      '<p class="auth-headline">Lookalikes.<br>Evidence.<br>No theater.</p>' +
-      '<p>Horus watches certificate transparency logs and newly registered domains, verifies every candidate live, and scores it against one deterministic matrix.</p>' +
-      '<ol class="auth-steps">' +
-      '<li><b>01</b><span><strong>Watch.</strong> CT logs every 15 minutes; the new-domain feed daily.</span></li>' +
-      '<li><b>02</b><span><strong>Verify.</strong> DNS, one HTTP GET, title and IPs. No JavaScript.</span></li>' +
-      '<li><b>03</b><span><strong>Classify.</strong> Named score factors, reproducible output.</span></li>' +
-      '<li><b>04</b><span><strong>Alert.</strong> Telegram or webhook, with the evidence attached.</span></li>' +
-      '</ol>' +
+      '<nav class="auth-bar-nav" aria-label="Horus navigation">' +
+      '<a class="auth-nav-cta" href="index.html">Product site</a>' +
+      '</nav>' +
       '</div>' +
-      '<p class="auth-foot"><a href="https://f3nri.com" rel="noopener">an f3nri product</a></p>' +
+      '</header>';
+
+    var aside = '<aside class="auth-media" aria-label="About Horus">' +
+      '<img class="auth-media-bg" src="assets/img/horus-1920.webp" alt="" width="1920" height="1080" decoding="async">' +
+      '<div class="auth-media-top">' +
+      '<span class="auth-pill">Brand Impersonation Monitor</span>' +
+      '</div>' +
+      '<div class="auth-copy">' +
+      '<h2 class="auth-headline">Watch the lookalikes.<br>Keep the proof.</h2>' +
+      '<p>Certificate transparency polling every 15 minutes, daily new-domain filtering, live DNS/HTTP/RDAP verification, and deterministic triage scoring.</p>' +
+      '</div>' +
+      '<div class="auth-foot">' +
+      '<a href="https://f3nri.com" rel="noopener">an f3nri product</a>' +
+      '<span class="auth-foot-meta">CT logs · NRD · Live verification</span>' +
+      '</div>' +
       '</aside>';
 
     var form = '<form id="auth-form" novalidate>' +
       '<div class="field">' +
       '<label class="label" for="auth-email">Email</label>' +
-      '<input class="input" id="auth-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" required>' +
+      '<input class="input" id="auth-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" placeholder="you@company.com" required>' +
       '</div>' +
       '<div class="field">' +
       '<label class="label" for="auth-password">Password</label>' +
       '<div class="input-wrap">' +
-      '<input class="input" id="auth-password" name="password" type="password" autocomplete="' + (isRegister ? 'new-password' : 'current-password') + '" minlength="10" required aria-describedby="auth-password-hint">' +
+      '<input class="input" id="auth-password" name="password" type="password" autocomplete="' + (isRegister ? 'new-password' : 'current-password') + '" minlength="10" required' + (isRegister ? ' aria-describedby="auth-password-hint"' : '') + '>' +
       '<button class="input-toggle" type="button" data-action="toggle-password" aria-label="Show password" aria-pressed="false">Show</button>' +
       '</div>' +
-      '<p class="hint" id="auth-password-hint">At least 10 characters.</p>' +
+      (isRegister ? '<p class="hint" id="auth-password-hint">At least 10 characters.</p>' : '') +
       '</div>' +
       (isRegister ? '<div class="field">' +
         '<label class="label" for="auth-confirm">Confirm password</label>' +
@@ -734,29 +748,24 @@
         '</div>' +
         '</div>' : '') +
       '<div class="form-error" id="auth-error" role="alert" hidden></div>' +
-      '<button class="btn btn-primary btn-block" type="submit" id="auth-submit">' + (isRegister ? 'Create account' : 'Sign in') + '</button>' +
+      '<button class="btn btn-primary btn-block auth-submit" type="submit" id="auth-submit">' + (isRegister ? 'Create account' : 'Sign in') + '</button>' +
       '</form>';
 
-    var card = '<div class="auth-main"><div class="auth-card">' +
-      '<a class="brand mobile-brand" href="index.html" aria-label="Horus home">' +
-      '<svg class="brand-eye" viewBox="0 0 128 128" aria-hidden="true"><use href="#i-eye"/></svg>' +
-      '<span class="wordmark">horus<span class="wordmark-u">_</span></span></a>' +
+    var card = '<section class="auth-card" aria-labelledby="auth-heading">' +
       notices +
-      '<p class="kicker">' + (isRegister ? 'HORUS / CREATE ACCOUNT' : 'HORUS / SIGN IN') + '</p>' +
-      '<h1 id="auth-heading">' + (isRegister ? 'Create account' : 'Sign in') + '</h1>' +
-      '<p class="auth-sub">' + (isRegister
-        ? 'Free during beta. Monitor up to five brands. No card.'
-        : 'Use the email and password you registered with.') + '</p>' +
-      '<nav class="auth-tabs" aria-label="Account">' +
+      '<nav class="auth-tabs" aria-label="Account mode">' +
       '<a class="auth-tab' + (!isRegister ? ' active' : '') + '" href="#/login"' + (!isRegister ? ' aria-current="page"' : '') + '>Sign in</a>' +
       '<a class="auth-tab' + (isRegister ? ' active' : '') + '" href="#/register"' + (isRegister ? ' aria-current="page"' : '') + '>Create account</a>' +
       '</nav>' +
+      '<h1 id="auth-heading">' + (isRegister ? 'Create your account' : 'Sign in to Horus') + '</h1>' +
+      '<p class="auth-sub">' + (isRegister
+        ? 'Monitor up to five brands with CT and new-domain watches.'
+        : 'Enter your workspace email and password.') + '</p>' +
       form +
-      '<p class="auth-legal">Free during beta. Up to five brands per account. ' +
-      'No analytics scripts. <a href="index.html">Back to the product site</a>.</p>' +
-      '</div></div>';
+      '<p class="auth-legal">Free during beta · zero analytics · <a href="index.html">Back to horus</a></p>' +
+      '</section>';
 
-    els.view.innerHTML = '<div class="auth">' + aside + card + '</div>';
+    els.view.innerHTML = '<div class="auth">' + header + '<div class="auth-shell">' + aside + card + '</div></div>';
 
     var authForm = document.getElementById('auth-form');
     authForm.addEventListener('submit', function (event) {
@@ -912,19 +921,38 @@
       '</div>';
   }
 
-  function signalsCell(f) {
+  function signalsCell(f, maxTags) {
     var tags = [];
-    if (f && f.dns_resolves === true) {
+    var bd = f && f.score_breakdown && typeof f.score_breakdown === 'object' ? f.score_breakdown : {};
+    var httpStatus = Number(f && f.http_status);
+    var hasHttp = Number.isFinite(httpStatus) && httpStatus > 0;
+    if (hasHttp) {
+      tags.push('<span class="sig-tag sig-http">HTTP ' + httpStatus + '</span>');
+    } else if (f && f.dns_resolves === true) {
       tags.push('<span class="sig-tag sig-dns">DNS</span>');
     }
-    var httpStatus = Number(f && f.http_status);
-    if (Number.isFinite(httpStatus) && httpStatus > 0) {
-      tags.push('<span class="sig-tag sig-http">HTTP ' + httpStatus + '</span>');
+    if ((f && f.has_login_form === true) || bd.has_login_form === true) {
+      tags.push('<span class="sig-tag sig-signal" title="Password login form detected">Login</span>');
+    }
+    if ((f && f.hotlinks_official === true) || bd.hotlinks_official === true) {
+      tags.push('<span class="sig-tag sig-signal" title="Hotlinks assets from official brand domain">Hotlink</span>');
+    }
+    var hasMX = (f && Array.isArray(f.mx_hosts) && f.mx_hosts.length > 0) || bd.has_mx === true;
+    if (hasMX) {
+      tags.push('<span class="sig-tag sig-mx" title="Mail server (MX) active">MX</span>');
+    }
+    if ((f && f.is_parked === true) || bd.is_parked === true) {
+      tags.push('<span class="sig-tag sig-muted" title="Parked registrar page markers">Parked</span>');
     }
     if (f && f.screenshot_path) {
       tags.push('<span class="sig-tag sig-shot" title="Screenshot captured" aria-label="Screenshot captured">' + icon('i-camera', 'icon icon-12') + '</span>');
     }
     if (!tags.length) return '<span class="muted">&mdash;</span>';
+    if (maxTags && tags.length > maxTags) {
+      var extra = tags.length - maxTags;
+      tags = tags.slice(0, maxTags);
+      tags.push('<span class="sig-tag sig-muted" title="' + extra + ' more signals">+' + extra + '</span>');
+    }
     return '<div class="signal-list">' + tags.join('') + '</div>';
   }
 
@@ -947,6 +975,8 @@
         '</button></th>';
     }
 
+    var hideBrand = !!(options.hideBrand || options.compact);
+    var compact = !!options.compact;
     var rows = items.map(function (f) {
       var domain = f && f.domain ? String(f.domain) : 'Unknown domain';
       var href = '#/findings/' + enc(f && f.id);
@@ -954,32 +984,34 @@
       var brandLabel = brand && brand.name ? brand.name : '\u2014';
       var titleText = f && f.title ? String(f.title).trim() : '';
       var date = f && f.first_seen ? f.first_seen : null;
-      var dateText = fmtDate(date);
+      var fullDate = fmtDate(date);
+      var shortDate = fmtShort(date);
       var iso = isoAttr(date);
-      return '<tr>' +
-        '<td class="td-domain" data-label="Domain"><a href="' + esc(href) + '">' + esc(domain) + '</a></td>' +
-        (options.hideBrand ? '' : '<td class="td-brand" data-label="Brand">' + esc(brandLabel) + '</td>') +
-        '<td class="td-title" data-label="Page title">' + (titleText ? '<span title="' + esc(titleText) + '">' + esc(titleText) + '</span>' : '<span class="muted">&mdash;</span>') + '</td>' +
-        '<td class="td-signals" data-label="Signals">' + signalsCell(f) + '</td>' +
+      var domainHtml = '<a href="' + esc(href) + '" title="' + esc(domain) + '">' + esc(domain) + '</a>' +
+        (!compact && titleText ? '<div class="domain-title" title="' + esc(titleText) + '">' + esc(titleText) + '</div>' : '');
+      var rowArrow = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+      return '<tr data-href="' + esc(href) + '">' +
+        '<td class="td-domain" data-label="Domain">' + domainHtml + '</td>' +
+        (hideBrand ? '' : '<td class="td-brand" data-label="Brand">' + esc(brandLabel) + '</td>') +
+        '<td class="td-signals" data-label="Signals">' + signalsCell(f, compact ? 2 : 0) + '</td>' +
         '<td data-label="Status">' + statusPill(f && f.status) + '</td>' +
         '<td data-label="Score">' + scoreCell(f && f.score) + '</td>' +
-        '<td class="td-time" data-label="First seen">' + (iso ? '<time datetime="' + esc(iso) + '" title="' + esc(dateText) + '">' + esc(dateText) + '</time>' : esc(dateText)) + '</td>' +
-        '<td class="td-actions" data-label="Actions"><a class="btn btn-ghost btn-xs" href="' + esc(href) + '" aria-label="Open finding for ' + esc(domain) + '">Open</a></td>' +
+        (compact ? '' : '<td class="td-time" data-label="First seen">' + (iso ? '<time datetime="' + esc(iso) + '" title="' + esc(fullDate) + '">' + esc(shortDate) + '</time>' : esc(shortDate)) + '</td>') +
+        '<td class="td-actions" data-label="Open"><a class="row-arrow" href="' + esc(href) + '" aria-label="Open finding for ' + esc(domain) + '">' + rowArrow + '</a></td>' +
         '</tr>';
     }).join('');
 
-    var colCount = options.hideBrand ? 7 : 8;
+    var colCount = 7 - (hideBrand ? 1 : 0) - (compact ? 1 : 0);
     var table = '<div class="table-wrap"><div class="table-scroll">' +
-      '<table class="data-table">' +
+      '<table class="data-table' + (compact ? ' data-table-compact' : '') + '">' +
       '<caption class="sr-only">Findings' + (options.caption ? ', ' + esc(options.caption) : '') + '</caption>' +
       '<thead><tr>' +
       '<th scope="col">Domain</th>' +
-      (options.hideBrand ? '' : '<th scope="col">Brand</th>') +
-      '<th scope="col">Page title</th>' +
+      (hideBrand ? '' : '<th scope="col">Brand</th>') +
       '<th scope="col">Signals</th>' +
       '<th scope="col">Status</th>' +
       sortHeader('score', 'Score') +
-      sortHeader('first_seen', 'First seen') +
+      (compact ? '' : sortHeader('first_seen', 'First seen')) +
       '<th scope="col"><span class="sr-only">Actions</span></th>' +
       '</tr></thead>' +
       '<tbody>' + (rows || '<tr><td colspan="' + colCount + '"><span class="muted">No items.</span></td></tr>') + '</tbody>' +
@@ -1100,7 +1132,7 @@
         compact: true
       });
     }
-    return findingsTableHTML(findingsData, { sortable: false });
+    return findingsTableHTML(findingsData, { sortable: false, compact: true });
   }
 
   async function switchOverviewQueue(queueMode) {
@@ -1193,9 +1225,9 @@
 
     var statsHtml = '<div class="stat-grid">' +
       statCard('Monitored brands', numOrDash(monitored), brandsR.status === 'fulfilled' ? NF.format(active) + ' active' : 'in this account', 'ember', '#/brands') +
-      statCard('Candidates (24h)', stats ? numOrDash(stats.candidates_24h) : '\u2014', 'collected in the last 24 hours', 'amber', '#/findings') +
+      statCard('Candidates (24h)', stats ? numOrDash(stats.candidates_24h) : '\u2014', 'collected last 24h', 'amber', '#/findings') +
       statCard('Confirmed', stats ? numOrDash(stats.confirmed_total) : '\u2014', 'marked impersonation', 'signal', '#/findings?status=confirmed') +
-      statCard('Last scan', scanValue, scanSub, 'gold', '#/findings') +
+      statCard('Last scan', scanValue, scanSub, 'violet', '#/findings') +
       '</div>';
 
     var warn = '';
@@ -1271,8 +1303,8 @@
       'MONITOR / OVERVIEW',
       'Overview',
       esc(sub),
-      '<a class="btn btn-ghost" href="#/findings">' + icon('i-findings') + 'Findings</a>' +
-      '<button class="btn btn-primary" type="button" data-action="add-brand"' + (brands.length >= MAX_BRANDS ? ' disabled title="Five-brand MVP limit reached"' : '') + '>' + icon('i-plus') + 'Add brand</button>'
+      '<a class="btn btn-ghost btn-sm" href="#/findings">' + icon('i-findings') + 'Findings</a>' +
+      '<button class="btn btn-primary btn-sm" type="button" data-action="add-brand"' + (brands.length >= MAX_BRANDS ? ' disabled title="Five-brand MVP limit reached"' : '') + '>' + icon('i-plus') + 'Add brand</button>'
     ) + statsHtml + warn + body;
   }
 
@@ -1281,7 +1313,7 @@
     var cls = href ? 'stat-card stat-card-link' : 'stat-card';
     var hrefAttr = href ? ' href="' + esc(href) + '"' : '';
     return '<' + tag + ' class="' + cls + '"' + hrefAttr + (tone ? ' data-tone="' + tone + '"' : '') + '>' +
-      '<div class="stat-top"><span class="stat-label">' + esc(label) + '</span><span class="stat-mark" aria-hidden="true"></span></div>' +
+      '<div class="stat-top"><span class="stat-label">' + esc(label) + '</span></div>' +
       '<p class="stat-value">' + value + '</p>' +
       '<p class="stat-sub">' + esc(sub) + '</p>' +
       '</' + tag + '>';
@@ -1381,10 +1413,9 @@
     els.view.innerHTML = pageHead(
       'MONITOR / FINDINGS',
       'Findings',
-      'Candidates collected from certificate transparency and new-domain feeds, verified live and scored. Times are UTC.',
-      '<a class="btn btn-ghost" href="#/brands">' + icon('i-tag') + 'Brands</a>'
-    ) + warn + filtersBar(p, brands) +
-      '<p class="table-note">Scores are deterministic. A score is triage, not a verdict: open a finding to inspect the evidence chain and review it.</p>' + tableHtml;
+      'Verified certificate-transparency and new-domain candidates.',
+      '<a class="btn btn-ghost btn-sm" href="#/brands">' + icon('i-tag') + 'Brands</a>'
+    ) + warn + filtersBar(p, brands) + tableHtml;
 
     var countNode = document.getElementById('findings-count');
     if (countNode) countNode.textContent = countEl || (total === 0 ? '0 total' : '');
@@ -1447,9 +1478,31 @@
       add('TLD risk', raw.tld_weight,
         raw.tld ? '.' + raw.tld + (raw.tld_risk === true ? ' on risk list' : '') : '');
       add('TLS issuance recency', raw.tls_weight,
-        Number.isFinite(days) && days > 0 ? days + ' days old' : 'unknown');
+        Number.isFinite(days) && (days > 0 || Number(raw.tls_weight) > 0) ? days + ' days old' : 'unknown');
       add('Content similarity', raw.content_weight,
         Number.isFinite(similarity) ? Math.round(similarity * 100) + '% word overlap' : '');
+      if (has('mx_weight')) {
+        add('MX mail infrastructure', raw.mx_weight, raw.has_mx === true ? 'MX active' : 'no MX');
+      }
+      if (has('login_form_weight')) {
+        add('Credential login form', raw.login_form_weight, raw.has_login_form === true ? 'password form' : 'none');
+      }
+      if (has('hotlink_weight')) {
+        add('Hotlinks official assets', raw.hotlink_weight, raw.hotlinks_official === true ? 'direct brand asset reference' : 'none');
+      }
+      if (has('domain_age_weight')) {
+        var ageDays = Number(raw.domain_age_days);
+        add('Domain age (RDAP)', raw.domain_age_weight,
+          Number.isFinite(ageDays) ? ageDays + ' days old' : 'unknown');
+      }
+      if (has('visual_weight')) {
+        var vs = Number(raw.visual_similarity);
+        add('Visual layout similarity', raw.visual_weight,
+          Number.isFinite(vs) && vs > 0 ? Math.round(vs * 100) + '% pHash match' : 'not compared');
+      }
+      if (has('parked_penalty') && Number(raw.parked_penalty) !== 0) {
+        add('Registrar parking penalty', raw.parked_penalty, 'parked page markers');
+      }
 
       var engineMax = 1;
       out.forEach(function (row) { engineMax = Math.max(engineMax, Math.abs(row.value)); });
@@ -1568,16 +1621,16 @@
 
     var reviewActions = '';
     if (status === 'new') {
-      reviewActions = '<button class="btn btn-primary" type="button" data-action="review" data-verdict="confirmed" data-id="' + esc(String(d.id)) + '" data-domain="' + esc(domain) + '">' + icon('i-check') + 'Confirm impersonation</button>' +
-        '<button class="btn btn-ghost" type="button" data-action="review" data-verdict="benign" data-id="' + esc(String(d.id)) + '" data-domain="' + esc(domain) + '">Benign \u2014 never show again</button>';
+      reviewActions = '<button class="btn btn-primary btn-sm" type="button" data-action="review" data-verdict="confirmed" data-id="' + esc(String(d.id)) + '" data-domain="' + esc(domain) + '">' + icon('i-check') + 'Confirm</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-action="review" data-verdict="benign" data-id="' + esc(String(d.id)) + '" data-domain="' + esc(domain) + '">Mark benign</button>';
     } else {
       reviewActions = '<span class="pill ' + (status === 'confirmed' ? 'pill-confirmed' : status === 'benign' ? 'pill-benign' : 'pill-neutral') + '">Reviewed: ' + esc(status || 'unknown') + '</span>';
     }
 
     var exportActions = brandId
-      ? '<button class="btn btn-ghost" type="button" data-action="export" data-format="csv" data-brand="' + esc(brandId) + '">' + icon('i-download') + 'CSV</button>' +
-      '<button class="btn btn-ghost" type="button" data-action="export" data-format="json" data-brand="' + esc(brandId) + '">' + icon('i-download') + 'JSON</button>'
-      : '<button class="btn btn-ghost" type="button" disabled title="No brand id on this finding">Export</button>';
+      ? '<button class="btn btn-ghost btn-sm" type="button" data-action="export" data-format="csv" data-brand="' + esc(brandId) + '">' + icon('i-download') + 'CSV</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-action="export" data-format="json" data-brand="' + esc(brandId) + '">' + icon('i-download') + 'JSON</button>'
+      : '<button class="btn btn-ghost btn-sm" type="button" disabled title="No brand id on this finding">Export</button>';
 
     var breakdownHtml = rows.length
       ? '<ul class="breakdown">' + rows.map(function (row) {
@@ -1587,7 +1640,7 @@
           '<span class="bd-val' + neg + '">' + sign + esc(row.value) + '</span>' +
           '<span class="bd-bar"><span class="' + (neg ? 'is-neg' : '') + '" style="width:' + row.width + '%"></span></span></li>';
       }).join('') + '</ul>'
-      : '<p class="score-note">The engine returned no factor breakdown for this finding. The total score is still the recorded score.</p>';
+      : '<p class="score-note">No rule breakdown recorded for this finding.</p>';
 
     var timelineHtml = timeline.length
       ? '<ol class="timeline">' + timeline.map(function (item) {
@@ -1606,7 +1659,7 @@
       : stateCard({
         icon: 'i-eye',
         title: 'No evidence items',
-        message: 'The engine returned no evidence chain for this finding.',
+        message: 'No evidence items recorded yet.',
         compact: true
       });
 
@@ -1614,8 +1667,8 @@
       ? '/api/findings/' + enc(d.id) + '/screenshot'
       : null;
     var shotEmpty = d.screenshot_path
-      ? 'Screenshot recorded, but the image endpoint did not return it (90-day retention).'
-      : 'No screenshot captured. Captures run for candidates scoring 50+ when URL Scanner is configured.';
+      ? 'Screenshot expired or unavailable (90-day retention).'
+      : 'No screenshot captured (runs on candidates scoring 50+ when URL Scanner is active).';
     var shotHtml = shotUrl
       ? '<div class="shot-frame"><img data-shot src="' + esc(shotUrl) + '" alt="Verification screenshot of ' + esc(domain) + '" loading="lazy" referrerpolicy="no-referrer"></div>' +
       '<div class="shot-meta"><span>Stored evidence \u00b7 90-day retention</span><a href="' + esc(shotUrl) + '" target="_blank" rel="noopener noreferrer">Open image ' + icon('i-external', 'icon icon-12') + '</a></div>'
@@ -1623,26 +1676,35 @@
 
     var httpStatus = Number(d.http_status);
     var hasHttpStatus = Number.isFinite(httpStatus) && httpStatus > 0;
+    var domainAge = Number(d.domain_age_days);
+    var mxList = Array.isArray(d.mx_hosts) && d.mx_hosts.length ? d.mx_hosts.join(', ') : '';
+    var intentTags = [];
+    if (d.has_login_form === true) intentTags.push('Login form');
+    if (d.hotlinks_official === true) intentTags.push('Hotlinks official');
+    if (d.is_parked === true) intentTags.push('Parked');
+    var visSim = Number(d.visual_similarity);
 
-    var meta = '<div class="meta-grid">' +
+    var meta = '<dl class="kv-list">' +
       metaItem('DNS resolves', boolText(d.dns_resolves)) +
       metaItem('HTTP status', hasHttpStatus ? String(httpStatus) : '\u2014') +
       metaItem('Page title', d.title || '\u2014') +
       metaItem('IP addresses', Array.isArray(d.ip_addresses) ? d.ip_addresses.join(', ') : (d.ip_addresses || '\u2014')) +
-      metaItem('Registrar', d.registrar || '\u2014') +
+      metaItem('Registrar (RDAP)', d.registrar || '\u2014') +
+      metaItem('Domain age', Number.isFinite(domainAge) && domainAge >= 0 ? domainAge + ' days' : '\u2014') +
+      metaItem('Abuse contact', d.abuse_email || '\u2014') +
+      metaItem('Mail (MX)', mxList ? mxList + (d.has_spf ? ' · SPF' : '') + (d.has_dmarc ? ' · DMARC' : '') : '\u2014') +
+      metaItem('Page intent', intentTags.length ? intentTags.join(' · ') : '\u2014') +
+      metaItem('Visual match', Number.isFinite(visSim) && visSim > 0 ? Math.round(visSim * 100) + '%' : '\u2014') +
       metaItem('TLS issuer', d.tls_issuer || '\u2014') +
+      metaItem('HTML SHA-256', d.html_hash ? String(d.html_hash).slice(0, 16) + '\u2026' : '\u2014', !!d.html_hash) +
       metaItem('First seen', fmtDate(d.first_seen)) +
       metaItem('Last seen', fmtDate(d.last_seen)) +
-      '</div>';
-
-    var reviewNoteHtml = status === 'new'
-      ? '<p class="detail-review-note">Confirming records your verdict on this finding. Marking benign adds the domain to your allowlist and suppresses future alerts. Horus never contacts registrars or hosts.</p>'
-      : '';
+      '</dl>';
 
     var sub = [];
     if (brand) sub.push('Brand: <a href="#/brands/' + enc(brandId) + '">' + esc(brand.name || ('Brand ' + brandId)) + '</a>');
     else if (brandId) sub.push('Brand id: ' + esc(brandId));
-    sub.push('Finding #' + esc(d.id));
+    sub.push('#' + esc(d.id));
     sub.push('First seen ' + esc(fmtDate(d.first_seen)));
     if (d.last_seen) sub.push('Last seen ' + esc(fmtDate(d.last_seen)));
 
@@ -1654,35 +1716,34 @@
       '<div class="detail-sub">' + sub.join('<span aria-hidden="true">\u00b7</span>') + '</div>' +
       '</div>' +
       '<div class="detail-actions">' + reviewActions +
-      '<button class="btn btn-ghost" type="button" data-action="copy-domain" data-value="' + esc(domain) + '" aria-label="Copy domain">' + icon('i-copy') + 'Copy</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-action="abuse-report" data-id="' + esc(String(d.id)) + '" data-domain="' + esc(domain) + '">' + icon('i-alert') + 'Abuse report</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-action="copy-domain" data-value="' + esc(domain) + '" aria-label="Copy domain">' + icon('i-copy') + 'Copy</button>' +
       exportActions +
-      '<button class="btn btn-ghost btn-sm desktop-refresh" type="button" data-action="refresh-route" aria-label="Refresh data" title="Refresh data">' + icon('i-refresh') + 'Refresh</button>' +
       '</div></div>' +
-      reviewNoteHtml +
       '<div class="detail-grid">' +
       '<div class="detail-stack">' +
       '<section class="panel" aria-labelledby="score-title">' +
-      '<div class="panel-head"><h2 class="panel-title" id="score-title">Score</h2><span class="panel-sub">0\u2013100 \u00b7 deterministic</span></div>' +
+      '<div class="panel-head"><h2 class="panel-title" id="score-title">Score breakdown</h2><span class="panel-sub">0\u2013100</span></div>' +
       '<div class="panel-body">' +
       '<div class="score-hero"><p class="score-big">' + (hasScore ? clampScore(score) : '\u2014') + (hasScore ? '<span>/100</span>' : '') + '</p>' +
       '<span class="score-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (hasScore ? clampScore(score) : 0) + '" aria-label="Score"><span style="width:' + (hasScore ? clampScore(score) : 0) + '%"></span></span></div>' +
-      '<p class="score-note">The same evidence produces the same score. Factors are rule-based and recorded with the finding.</p>' +
       breakdownHtml +
       '</div></section>' +
+      '<section class="panel" aria-labelledby="shot-title">' +
+      '<div class="panel-head"><h2 class="panel-title" id="shot-title">Screenshot</h2><span class="panel-sub">' + (shotUrl ? 'Stored evidence' : 'Not captured') + '</span></div>' +
+      '<div class="panel-body">' + shotHtml + '</div>' +
+      '</section>' +
+      '</div>' +
+      '<div class="detail-stack">' +
       '<section class="panel" aria-labelledby="meta-title">' +
       '<div class="panel-head"><h2 class="panel-title" id="meta-title">Observation</h2></div>' +
       '<div class="panel-body">' + meta + '</div>' +
       '</section>' +
-      '<section class="panel" aria-labelledby="shot-title">' +
-      '<div class="panel-head"><h2 class="panel-title" id="shot-title">Screenshot</h2><span class="panel-sub">' + (shotUrl ? 'Stored evidence' : 'Optional evidence') + '</span></div>' +
-      '<div class="panel-body">' + shotHtml + '</div>' +
-      '</section>' +
-      '</div>' +
       '<section class="panel" aria-labelledby="evidence-title">' +
       '<div class="panel-head"><h2 class="panel-title" id="evidence-title">Evidence chain</h2><span class="panel-sub">' + timeline.length + ' item' + (timeline.length === 1 ? '' : 's') + '</span></div>' +
       '<div class="panel-body">' + timelineHtml + '</div>' +
       '</section>' +
-      '</div>';
+      '</div></div>';
 
     var img = els.view.querySelector('[data-shot]');
     if (img) {
@@ -1698,9 +1759,10 @@
     }
   }
 
-  function metaItem(key, value) {
+  function metaItem(key, value, isMono) {
     var text = value === null || value === undefined || value === '' ? '\u2014' : String(value);
-    return '<div class="meta-item"><div class="meta-key">' + esc(key) + '</div><div class="meta-val' + (text === '\u2014' ? ' is-empty' : '') + '">' + esc(text) + '</div></div>';
+    var cls = (text === '\u2014' ? ' is-empty' : '') + (isMono ? ' is-mono' : '');
+    return '<div class="kv-row"><dt class="kv-key">' + esc(key) + '</dt><dd class="kv-val' + cls + '">' + esc(text) + '</dd></div>';
   }
 
   /* ------------------------------------------------------------------ */
@@ -1729,41 +1791,44 @@
     var keywords = Array.isArray(brand.keywords) ? brand.keywords : [];
     var domains = Array.isArray(brand.official_domains) ? brand.official_domains : [];
     var counts = brandCounts(brand);
-    var shownKeywords = keywords.slice(0, 8);
+    var shownKeywords = keywords.slice(0, 4);
     var chips = shownKeywords.map(function (k) {
       return '<span class="chip">' + esc(k) + '</span>';
     }).join('');
     if (keywords.length > shownKeywords.length) {
-      chips += '<span class="chip chip-more">+' + (keywords.length - shownKeywords.length) + ' more</span>';
+      chips += '<span class="chip chip-more">+' + (keywords.length - shownKeywords.length) + '</span>';
     }
     if (!chips) chips = '<span class="chip chip-empty">No keywords</span>';
 
     var domainLine = domains.length
-      ? 'Official: <span>' + esc(domains.join(' \u00b7 ')) + '</span>'
-      : 'No official domains recorded';
+      ? '<span>' + esc(domains.join(', ')) + '</span>'
+      : 'No official domains';
+
+    var newTone = counts.new && counts.new > 0 ? ' data-tone="amber"' : '';
+    var confTone = counts.confirmed && counts.confirmed > 0 ? ' data-tone="signal"' : '';
+    var toggleLabel = brand.is_active === true ? 'Pause brand' : 'Resume brand';
 
     return '<article class="brand-card">' +
       '<div class="brand-card-head">' +
-      '<div style="min-width:0"><h2 class="brand-name">' + esc(brand.name || ('Brand ' + brand.id)) + '</h2>' +
-      '<p class="brand-id">#' + esc(brand.id) + (brand.created_at ? ' \u00b7 created ' + esc(fmtDate(brand.created_at)) : '') + '</p></div>' +
+      '<h2 class="brand-name"><a href="#/brands/' + enc(brand.id) + '">' + esc(brand.name || ('Brand ' + brand.id)) + '</a></h2>' +
       activePill(brand.is_active) +
       '</div>' +
-      '<div class="chips">' + chips + '</div>' +
       '<p class="brand-domains">' + domainLine + '</p>' +
+      '<div class="chips">' + chips + '</div>' +
       '<div class="brand-stats">' +
-      '<div class="brand-stat"><b>' + numOrDash(counts.candidates) + '</b><span>candidates</span></div>' +
-      '<div class="brand-stat"><b>' + numOrDash(counts.new) + '</b><span>new</span></div>' +
-      '<div class="brand-stat"><b>' + numOrDash(counts.confirmed) + '</b><span>confirmed</span></div>' +
-      '<div class="brand-stat"><b>' + numOrDash(counts.benign) + '</b><span>benign</span></div>' +
+      '<div class="brand-stat"><b>' + numOrDash(counts.candidates) + '</b><span>Candidates</span></div>' +
+      '<div class="brand-stat"' + newTone + '><b>' + numOrDash(counts.new) + '</b><span>New</span></div>' +
+      '<div class="brand-stat"' + confTone + '><b>' + numOrDash(counts.confirmed) + '</b><span>Confirmed</span></div>' +
+      '<div class="brand-stat"><b>' + numOrDash(counts.benign) + '</b><span>Benign</span></div>' +
       '</div>' +
       '<div class="brand-actions">' +
-      '<a class="btn btn-ghost btn-xs" href="#/brands/' + enc(brand.id) + '">Open</a>' +
       '<a class="btn btn-ghost btn-xs" href="#/findings?brand=' + enc(brand.id) + '">Findings</a>' +
       '<button class="btn btn-ghost btn-xs" type="button" data-action="edit-brand" data-id="' + esc(brand.id) + '">' + icon('i-edit') + 'Edit</button>' +
-      '<button class="btn btn-ghost btn-xs" type="button" data-action="toggle-brand" data-id="' + esc(brand.id) + '" data-active="' + (brand.is_active === true ? 'true' : 'false') + '">' +
-      (brand.is_active === true ? icon('i-pause') + 'Pause' : icon('i-play') + 'Resume') + '</button>' +
-      '<button class="btn btn-danger btn-xs" type="button" data-action="delete-brand" data-id="' + esc(brand.id) + '" data-name="' + esc(brand.name || '') + '">' + icon('i-trash') + 'Delete</button>' +
-      '</div></article>';
+      '<div class="brand-actions-right">' +
+      '<button class="btn btn-icon" type="button" data-action="toggle-brand" data-id="' + esc(brand.id) + '" data-active="' + (brand.is_active === true ? 'true' : 'false') + '" aria-label="' + toggleLabel + '" title="' + toggleLabel + '">' +
+      (brand.is_active === true ? icon('i-pause') : icon('i-play')) + '</button>' +
+      '<button class="btn btn-icon btn-icon-danger" type="button" data-action="delete-brand" data-id="' + esc(brand.id) + '" data-name="' + esc(brand.name || '') + '" aria-label="Delete brand" title="Delete brand">' + icon('i-trash') + '</button>' +
+      '</div></div></article>';
   }
 
   async function loadBrandsView(token) {
@@ -1779,15 +1844,15 @@
     if (token !== state.renderToken) return;
 
     var atLimit = brands.length >= MAX_BRANDS;
-    var actions = '<button class="btn btn-primary" type="button" data-action="add-brand"' +
+    var actions = '<button class="btn btn-primary btn-sm" type="button" data-action="add-brand"' +
       (atLimit ? ' disabled title="Five-brand MVP limit reached"' : '') + '>' + icon('i-plus') + 'Add brand</button>';
 
     var sub = brands.length
-      ? NF.format(brands.length) + ' of ' + MAX_BRANDS + ' brands used in this account. Keywords drive permutation and feed filtering; official domains anchor content comparison.'
-      : 'Register a brand to start collection.';
+      ? NF.format(brands.length) + ' of ' + MAX_BRANDS + ' brand slots used.'
+      : 'Register a brand to start CT and domain monitoring.';
 
     var limitNote = atLimit
-      ? banner('warn', '<strong>Five-brand limit.</strong> The MVP allows up to five brands per account. Edit or delete an existing brand to add another.', '')
+      ? banner('warn', '<strong>Five-brand limit.</strong> Edit or delete an existing brand to add another.', '')
       : '';
 
     var body;
@@ -1896,14 +1961,12 @@
       }
     }
 
-    var actions = '<button class="btn btn-ghost" type="button" data-action="edit-brand" data-id="' + esc(brand.id) + '">' + icon('i-edit') + 'Edit</button>' +
-      '<button class="btn btn-ghost" type="button" data-action="toggle-brand" data-id="' + esc(brand.id) + '" data-active="' + (brand.is_active === true ? 'true' : 'false') + '">' +
+    var actions = '<button class="btn btn-ghost btn-sm" type="button" data-action="edit-brand" data-id="' + esc(brand.id) + '">' + icon('i-edit') + 'Edit</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-action="toggle-brand" data-id="' + esc(brand.id) + '" data-active="' + (brand.is_active === true ? 'true' : 'false') + '">' +
       (brand.is_active === true ? icon('i-pause') + 'Pause' : icon('i-play') + 'Resume') + '</button>' +
-      '<button class="btn btn-ghost" type="button" data-action="export" data-format="csv" data-brand="' + esc(brand.id) + '">' + icon('i-download') + 'CSV</button>' +
-      '<button class="btn btn-ghost" type="button" data-action="export" data-format="json" data-brand="' + esc(brand.id) + '">' + icon('i-download') + 'JSON</button>' +
-      (atLimit ? '' : '<button class="btn btn-ghost" type="button" data-action="add-brand">' + icon('i-plus') + 'Add brand</button>') +
-      '<button class="btn btn-danger" type="button" data-action="delete-brand" data-id="' + esc(brand.id) + '" data-name="' + esc(brand.name || '') + '">' + icon('i-trash') + 'Delete</button>' +
-      '<button class="btn btn-ghost btn-sm desktop-refresh" type="button" data-action="refresh-route" aria-label="Refresh data" title="Refresh data">' + icon('i-refresh') + 'Refresh</button>';
+      '<button class="btn btn-ghost btn-sm" type="button" data-action="export" data-format="csv" data-brand="' + esc(brand.id) + '">' + icon('i-download') + 'CSV</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-action="export" data-format="json" data-brand="' + esc(brand.id) + '">' + icon('i-download') + 'JSON</button>' +
+      '<button class="btn btn-danger btn-sm" type="button" data-action="delete-brand" data-id="' + esc(brand.id) + '" data-name="' + esc(brand.name || '') + '">' + icon('i-trash') + 'Delete</button>';
 
     els.view.innerHTML =
       '<a class="back-link" href="#/brands">' + icon('i-arrow-left') + 'Back to brands</a>' +
@@ -1990,19 +2053,27 @@
     var list = Array.isArray(channels) ? channels : [];
     var body;
     if (!list.length) {
-      body = stateCard({
-        icon: 'i-send',
-        title: 'No alert channels',
-        message: 'Alerts go nowhere until a channel is added. Telegram takes a numeric chat id; webhooks receive a JSON body with an HMAC signature header. Horus sends at most one alert per domain per 24 hours.',
-        compact: true
-      });
+      body = '<section class="panel" aria-labelledby="channels-list-title">' +
+        '<div class="panel-head"><h2 class="panel-title" id="channels-list-title">Configured channels</h2><span class="panel-sub">0</span></div>' +
+        '<div class="panel-body">' +
+        stateCard({
+          icon: 'i-send',
+          title: 'No alert channels',
+          message: 'Telegram uses a numeric chat ID; webhooks receive signed JSON payloads (max 1 alert per domain per 24h).',
+          compact: true
+        }) +
+        '</div></section>';
     } else {
-      body = '<div class="channel-list">' + list.map(channelCardHTML).join('') + '</div>';
+      body = '<section class="panel" aria-labelledby="channels-list-title">' +
+        '<div class="panel-head"><h2 class="panel-title" id="channels-list-title">Configured channels</h2><span class="panel-sub">' + list.length + '</span></div>' +
+        '<div class="channel-list">' + list.map(channelCardHTML).join('') + '</div>' +
+        '</section>';
     }
 
     var addForm = '<form class="add-panel" id="channel-form" novalidate>' +
-      '<h2>Add a channel</h2>' +
-      '<p>Alerts are sent for verified candidates scoring 50 or above. A channel only receives alerts for your own brands.</p>' +
+      '<div class="panel-head"><h2 class="panel-title">Add channel</h2></div>' +
+      '<div class="add-panel-body">' +
+      '<p class="add-panel-desc">Sends alerts for verified candidates scoring 50 or above for your monitored brands.</p>' +
       '<div class="form-grid">' +
       '<div class="field"><label class="label" for="channel-kind">Type</label>' +
       '<select class="select" id="channel-kind" name="kind">' +
@@ -2013,15 +2084,15 @@
       '<p class="hint" id="channel-target-hint">Numeric chat id. Groups and channels usually start with -100.</p></div>' +
       '</div>' +
       '<div class="form-error" id="channel-error" role="alert" hidden></div>' +
-      '<div class="form-actions"><button class="btn btn-primary" type="submit" id="channel-submit">' + icon('i-plus') + 'Add channel</button></div>' +
-      '</form>';
+      '<div class="form-actions"><button class="btn btn-primary btn-sm" type="submit" id="channel-submit">' + icon('i-plus') + 'Add channel</button></div>' +
+      '</div></form>';
 
     els.view.innerHTML = pageHead(
-      'MONITOR / CHANNELS',
+      '',
       'Channels',
-      'Telegram and webhook destinations for verified findings. Test a channel before relying on it.',
-      '<a class="btn btn-ghost" href="#/brands">' + icon('i-tag') + 'Brands</a>'
-    ) + body + addForm;
+      'Alert delivery targets for findings scoring 50 or above.',
+      '<a class="btn btn-ghost btn-sm" href="#/brands">' + icon('i-tag') + 'Brands</a>'
+    ) + '<div class="channels-grid">' + body + addForm + '</div>';
 
     var form = document.getElementById('channel-form');
     var kindSel = document.getElementById('channel-kind');
@@ -2306,12 +2377,14 @@
       '<div class="field"><label class="label" for="brand-name">Brand name</label>' +
       '<input class="input" id="brand-name" name="name" type="text" maxlength="64" autocomplete="organization" value="' + esc(name) + '" aria-describedby="brand-name-hint">' +
       '<p class="hint" id="brand-name-hint">1\u201364 characters: letters, digits, spaces, hyphens, dots and underscores.</p></div>' +
-      '<div class="field"><label class="label" for="brand-keywords">Keywords</label>' +
-      '<input class="input" id="brand-keywords" name="keywords" type="text" spellcheck="false" autocomplete="off" value="' + esc(keywords) + '" placeholder="acme, acme-bank, acme.pay" aria-describedby="brand-keywords-hint">' +
-      '<p class="hint" id="brand-keywords-hint">Comma-separated. Lowercase letters, digits, hyphens and dots, 1\u201363 characters each. Maximum 20.</p></div>' +
       '<div class="field"><label class="label" for="brand-domains">Official domains</label>' +
       '<input class="input" id="brand-domains" name="domains" type="text" spellcheck="false" autocomplete="off" value="' + esc(domains) + '" placeholder="acme.com, acme.co.uk" aria-describedby="brand-domains-hint">' +
       '<p class="hint" id="brand-domains-hint">Comma-separated bare domains, maximum 10. A pasted URL is reduced to its host.</p></div>' +
+      '<div class="field"><div class="field-head"><label class="label" for="brand-keywords">Keywords</label>' +
+      '<button class="text-btn field-suggest-btn" type="button" id="brand-suggest-btn">Suggest keywords</button></div>' +
+      '<input class="input" id="brand-keywords" name="keywords" type="text" spellcheck="false" autocomplete="off" value="' + esc(keywords) + '" placeholder="acme, acme-bank, acme.pay" aria-describedby="brand-keywords-hint">' +
+      '<p class="hint" id="brand-keywords-hint">Comma-separated. Lowercase letters, digits, hyphens and dots, 1\u201363 characters each. Maximum 20.</p></div>' +
+      '<div class="form-notice" id="brand-suggest-note" hidden></div>' +
       '<div class="form-error" id="brand-error" role="alert" hidden></div>' +
       '</div>' +
       '<div class="modal-actions">' +
@@ -2341,7 +2414,69 @@
 
     var form = dialog.querySelector('#brand-form');
     var errorBox = dialog.querySelector('#brand-error');
+    var suggestNote = dialog.querySelector('#brand-suggest-note');
+    var suggestBtn = dialog.querySelector('#brand-suggest-btn');
     var submit = dialog.querySelector('#brand-submit');
+
+    if (suggestBtn) {
+      suggestBtn.addEventListener('click', async function () {
+        var nameInput = dialog.querySelector('#brand-name');
+        var domainsInput = dialog.querySelector('#brand-domains');
+        var keywordsInput = dialog.querySelector('#brand-keywords');
+        clearFormErrors(form);
+        errorBox.hidden = true;
+        suggestNote.hidden = true;
+
+        var cleanName = nameInput.value.trim();
+        var domainList = domainsInput.value.split(',').map(normalizeDomain).filter(Boolean);
+        if (!cleanName || !BRAND_NAME_RE.test(cleanName)) {
+          setFieldError(nameInput, 'Enter a brand name first to generate suggestions.');
+          nameInput.focus();
+          return;
+        }
+        if (!domainList.length) {
+          setFieldError(domainsInput, 'Enter at least one official domain first.');
+          domainsInput.focus();
+          return;
+        }
+
+        var origLabel = suggestBtn.textContent;
+        suggestBtn.disabled = true;
+        suggestBtn.textContent = 'Analyzing\u2026';
+        try {
+          var res = await api('/brands/suggest', {
+            method: 'POST',
+            body: { name: cleanName, official_domains: domainList }
+          });
+          var sug = res && res.suggestion ? res.suggestion : null;
+          var suggested = sug && Array.isArray(sug.suggested_keywords) ? sug.suggested_keywords : [];
+          var existing = keywordsInput.value.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+          suggested.forEach(function (k) {
+            k = String(k || '').trim().toLowerCase();
+            if (k && KEYWORD_RE.test(k) && existing.indexOf(k) === -1 && existing.length < MAX_KEYWORDS) {
+              existing.push(k);
+            }
+          });
+          if (existing.length) keywordsInput.value = existing.join(', ');
+
+          var modeLabel = res && res.agent_enabled ? 'AI strategist' : 'Deterministic mode';
+          var noteText = modeLabel + (sug && sug.notes ? ': ' + sug.notes : '.');
+          if (sug && Array.isArray(sug.exclusions) && sug.exclusions.length) {
+            noteText += ' Exclusions: ' + sug.exclusions.join(', ') + '.';
+          }
+          suggestNote.innerHTML = icon('i-tag') + '<span>' + esc(noteText) + '</span>';
+          suggestNote.hidden = false;
+        } catch (err) {
+          errorBox.innerHTML = icon('i-alert') + '<span>' + esc(err.message || 'Could not generate suggestions.') + '</span>';
+          errorBox.hidden = false;
+        } finally {
+          if (suggestBtn.isConnected) {
+            suggestBtn.disabled = false;
+            suggestBtn.textContent = origLabel;
+          }
+        }
+      });
+    }
 
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
@@ -2611,6 +2746,59 @@
     }
   }
 
+  async function openAbuseReportModal(button) {
+    var id = button.getAttribute('data-id');
+    var domain = button.getAttribute('data-domain') || 'this domain';
+    await withButtonLoading(button, async function () {
+      var data = await api('/findings/' + enc(id) + '/abuse-report');
+      var abuseEmail = data && data.abuse_email ? String(data.abuse_email).trim() : '';
+      var registrar = data && data.registrar ? String(data.registrar).trim() : '';
+      var reportText = data && data.report_text ? String(data.report_text) : '';
+
+      var dialogId = 'abuse-modal-title-' + (++dialogSeq);
+      var dialog = document.createElement('dialog');
+      dialog.className = 'modal';
+      dialog.setAttribute('aria-labelledby', dialogId);
+      dialog.innerHTML =
+        '<div class="modal-head">' +
+        '<div><h2 id="' + dialogId + '">Abuse &amp; takedown report</h2>' +
+        '<p>' + esc(domain) + (registrar ? ' \u00b7 ' + esc(registrar) : '') + '</p></div>' +
+        '<button class="icon-btn" type="button" data-close aria-label="Close dialog">' + icon('i-close') + '</button>' +
+        '</div>' +
+        '<div class="modal-body">' +
+        '<div class="abuse-meta">' +
+        '<span>Registrar abuse contact:</span> ' +
+        (abuseEmail
+          ? '<a class="abuse-mailto" href="mailto:' + esc(abuseEmail) + '?subject=' + enc('Abuse report — ' + domain) + '&body=' + enc(reportText) + '">' + esc(abuseEmail) + '</a>'
+          : '<span class="muted">Unavailable in RDAP</span>') +
+        '</div>' +
+        '<textarea class="textarea abuse-pre" readonly aria-label="Generated abuse report">' + esc(reportText) + '</textarea>' +
+        '</div>' +
+        '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" type="button" data-close>Close</button>' +
+        '<button class="btn btn-primary" type="button" data-copy-report>' + icon('i-copy') + 'Copy report</button>' +
+        '</div>';
+
+      document.getElementById('modal-root').appendChild(dialog);
+      function close() {
+        try { dialog.close(); } catch (e) { /* noop */ }
+        dialog.remove();
+      }
+      dialog.addEventListener('close', close);
+      dialog.addEventListener('click', function (event) {
+        if (event.target === dialog || event.target.closest('[data-close]')) close();
+        if (event.target.closest('[data-copy-report]')) {
+          copyText(reportText).then(function (ok) {
+            toast(ok ? 'Abuse report copied.' : 'Copy failed.', ok ? 'success' : 'error');
+          });
+        }
+      });
+      dialog.showModal();
+      var copyBtn = dialog.querySelector('[data-copy-report]');
+      if (copyBtn) copyBtn.focus();
+    });
+  }
+
   async function testChannel(button) {
     var id = button.getAttribute('data-id');
     var card = button.closest('.channel-card');
@@ -2701,6 +2889,7 @@
     els.pageTitle = document.getElementById('page-title');
     els.crumb = document.getElementById('crumb');
     els.accountEmail = document.getElementById('account-email');
+    els.accountPlan = document.getElementById('account-plan');
     els.navToggle = document.getElementById('nav-toggle');
     els.navClose = document.getElementById('nav-close');
     els.navBackdrop = document.getElementById('nav-backdrop');
@@ -2739,6 +2928,7 @@
         state.authNotice = null;
         state.bootError = null;
         applyMe();
+        closeNav(false);
         closeAllModals();
         toast('Signed out.', 'success');
         go('#/login');
@@ -2747,6 +2937,7 @@
         if (err && err.status === 401) {
           state.me = null;
           applyMe();
+          closeNav(false);
           go('#/login');
         }
       } finally {
@@ -2784,7 +2975,13 @@
 
   async function onViewClick(event) {
     var target = event.target.closest('[data-action]');
-    if (!target) return;
+    if (!target) {
+      var row = event.target.closest('tr[data-href]');
+      if (row && !event.target.closest('a, button')) {
+        go(row.getAttribute('data-href'));
+      }
+      return;
+    }
     var action = target.getAttribute('data-action');
 
     if (action === 'retry-route' || action === 'refresh-route') {
@@ -2848,6 +3045,10 @@
     }
     if (action === 'review') {
       reviewFinding(target);
+      return;
+    }
+    if (action === 'abuse-report') {
+      openAbuseReportModal(target);
       return;
     }
     if (action === 'test-channel') {

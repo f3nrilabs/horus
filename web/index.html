@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=20261128b">
+  <link rel="stylesheet" href="assets/css/site.css?v=20261129">
 </head>
 <body>
 
@@ -53,8 +53,7 @@
          sizes="100vw" alt="" width="1920" height="1080" fetchpriority="high" decoding="async">
     <div class="hero__content">
       <span class="pill"><span class="pill__dot" aria-hidden="true"></span>product 01 · brand impersonation monitor · closed beta</span>
-      <h1 class="hero__title hero__title--display">Watch the
-lookalikes.
+      <h1 class="hero__title hero__title--display">Watch the lookalikes.
 Keep the proof.</h1>
       <div class="hero__row">
         <div class="hero__lead">
@@ -81,24 +80,23 @@ Keep the proof.</h1>
 
     <div class="pipeline reveal" data-pipeline>
       <div class="pipeline__steps">
-        <span class="pipeline__rail" aria-hidden="true"><i class="pipeline__pulse" data-pulse></i></span>
         <div class="pstep" data-step="0">
-          <span class="pstep__num">01</span>
+          <span class="pstep__num">01 · WATCH</span>
           <h3 class="pstep__title">Watch</h3>
           <p class="pstep__body">CT logs every 15 minutes; the new-domain feed once a day, ~340k names.</p>
         </div>
         <div class="pstep" data-step="1">
-          <span class="pstep__num">02</span>
+          <span class="pstep__num">02 · VERIFY</span>
           <h3 class="pstep__title">Verify</h3>
           <p class="pstep__body">One DNS lookup, one HTTP GET, no JavaScript, private addresses refused.</p>
         </div>
         <div class="pstep" data-step="2">
-          <span class="pstep__num">03</span>
+          <span class="pstep__num">03 · CLASSIFY</span>
           <h3 class="pstep__title">Classify</h3>
           <p class="pstep__body">A deterministic 0–100 score with every factor named.</p>
         </div>
         <div class="pstep" data-step="3">
-          <span class="pstep__num">04</span>
+          <span class="pstep__num">04 · ALERT</span>
           <h3 class="pstep__title">Alert</h3>
           <p class="pstep__body">Telegram or signed webhook, with the evidence linked.</p>
         </div>
@@ -106,26 +104,19 @@ Keep the proof.</h1>
 
       <div class="console" aria-hidden="true">
         <div class="console__bar">
-          <span class="console__dots"><i></i><i></i><i></i></span>
-          <span class="console__tag">illustration · not a live run</span>
+          <span class="console__tag">Pipeline trace · illustration (not a live run)</span>
+          <span class="console__domain">acme-secure-login<wbr>.example</span>
           <span class="console__state" data-state>listening</span>
         </div>
         <ol class="console__lines" data-console></ol>
-        <div class="console__candidate">
-          <div class="candidate__domain"><i class="candidate__dot"></i>acme-secure-login<wbr>.example</div>
-          <div class="candidate__meter"><i data-meter></i></div>
-          <div class="candidate__score"><b data-score>—</b><span> / 100</span></div>
-        </div>
       </div>
     </div>
   </section>
 
   <!-- evidence block -->
   <div class="block-wrap" id="evidence">
-    <section class="block grain" style="--page-accent: var(--cw-horus-accent)" aria-labelledby="evidence-title">
-      <img class="block__bg" src="assets/img/horus-1920.webp"
-           srcset="assets/img/horus-960.webp 960w, assets/img/horus-1920.webp 1920w"
-           sizes="(min-width: 87rem) 87rem, 100vw" alt="" width="1920" height="1080" loading="lazy" decoding="async">
+    <section class="block grain" aria-labelledby="evidence-title">
+      <img class="block__bg" src="assets/img/dark-1920.webp" alt="" width="1920" height="1080" loading="lazy" decoding="async">
       <div class="block__content">
         <div class="block__head">
           <span class="pill"><span class="pill__dot" aria-hidden="true"></span>evidence · not a black box</span>
@@ -137,7 +128,7 @@ Keep the proof.</h1>
 
         <div class="example reveal">
           <div class="example__score">
-            <span class="pill" style="font-size: var(--text-xs)">illustrative example · not a live result</span>
+            <span class="pill pill--compact">illustrative example · not a live result</span>
             <div class="example__value">67<span> / 100</span></div>
             <div class="example__meter" role="img" aria-label="score 67 of 100"><i></i></div>
             <p class="example__caption">Same evidence, same score. The rule set is
@@ -318,6 +309,6 @@ Keep the proof.</h1>
   </div>
 </footer>
 
-<script src="assets/js/site.js?v=20261128b" defer></script>
+<script src="assets/js/site.js?v=20261129" defer></script>
 </body>
 </html>

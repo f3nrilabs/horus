@@ -44,21 +44,42 @@ type Config struct {
 
 	// CTInterval is how often the certificate-transparency poll runs.
 	CTInterval time.Duration
+	// CertstreamURL enables the optional real-time Certstream WebSocket
+	// consumer when non-empty (e.g. ws://127.0.0.1:8080). Unset = off.
+	CertstreamURL string
 	// NRDTime is the daily NRD run time in "HH:MM" (UTC).
 	NRDTime string
-	// NRDURL is the newly-registered-domains daily list URL.
+	// NRDURL is the primary newly-registered-domains daily list URL.
 	NRDURL string
+	// NRDURLs holds all configured NRD feeds in priority order (comma-separated
+	// HORUS_NRD_URLS, falling back to NRDURL + community backup mirror).
+	NRDURLs []string
+
+	// ReverifyAfter controls when non-benign candidates are re-probed even if
+	// they were not seen again in CT/NRD (default 24h).
+	ReverifyAfter time.Duration
+	// RetentionDays controls cleanup of expired screenshot evidence files
+	// (default 90 days).
+	RetentionDays int
+	// RDAPEnabled toggles registrar / domain-age lookup via rdap.org.
+	RDAPEnabled bool
+	// ActiveProbeEnabled toggles immediate background CT + high-signal DNS
+	// probing when a new brand is created.
+	ActiveProbeEnabled bool
 
 	// TelegramBotToken enables Telegram alerting when non-empty.
 	TelegramBotToken string
 	// WebhookSecret is the HMAC key used to sign webhook alert payloads.
 	WebhookSecret string
 
-	// LLMEndpoint enables the optional LLM triage pass when non-empty
-	// (OpenAI-compatible chat completions). Off by default.
+	// LLMProvider selects "auto", "openai", "opencode", "gemini", or "off".
+	LLMProvider string
+	// LLMEndpoint enables the optional LLM triage pass when non-empty.
 	LLMEndpoint string
 	LLMModel    string
 	LLMAPIKey   string
+	// VisionModel overrides the multimodal model used for screenshot diffing.
+	VisionModel string
 
 	// CFAPIToken / CFAccountID enable Cloudflare URL Scanner screenshots
 	// when both are set. Screenshots are skipped silently when unset.
@@ -85,19 +106,27 @@ func Load() (*Config, error) {
 		VerifyWorkers:    getInt("HORUS_VERIFY_WORKERS", 8),
 		HTTPTimeout:      getDur("HORUS_HTTP_TIMEOUT", 5*time.Second),
 		MaxVerifyPerRun:  getInt("HORUS_MAX_VERIFY_PER_RUN", 0),
-		CTInterval:       getDur("HORUS_CT_INTERVAL", 15*time.Minute),
-		NRDTime:          getStr("HORUS_NRD_TIME", "06:10"),
-		NRDURL:           getStr("HORUS_NRD_URL", "https://smet.cz/nrd/data/today.txt"),
-		TelegramBotToken: getStr("HORUS_TELEGRAM_BOT_TOKEN", ""),
-		WebhookSecret:    getStr("HORUS_WEBHOOK_SECRET", ""),
-		LLMEndpoint:      getStr("HORUS_LLM_ENDPOINT", ""),
-		LLMModel:         getStr("HORUS_LLM_MODEL", "gpt-4o-mini"),
-		LLMAPIKey:        getStr("HORUS_LLM_API_KEY", ""),
-		CFAPIToken:       getStr("HORUS_CF_API_TOKEN", ""),
-		CFAccountID:      getStr("HORUS_CF_ACCOUNT_ID", ""),
-		AlertMinScore:    getInt("HORUS_ALERT_MIN_SCORE", 50),
-		RegistrationOpen: getBool("HORUS_REGISTRATION_OPEN", true),
+		CTInterval:         getDur("HORUS_CT_INTERVAL", 15*time.Minute),
+		CertstreamURL:      getStr("HORUS_CERTSTREAM_URL", ""),
+		NRDTime:            getStr("HORUS_NRD_TIME", "06:10"),
+		NRDURL:             getStr("HORUS_NRD_URL", "https://smet.cz/nrd/data/today.txt"),
+		ReverifyAfter:      getDur("HORUS_REVERIFY_AFTER", 24*time.Hour),
+		RetentionDays:      getInt("HORUS_RETENTION_DAYS", 90),
+		RDAPEnabled:        getBool("HORUS_RDAP_ENABLED", true),
+		ActiveProbeEnabled: getBool("HORUS_ACTIVE_PROBE", true),
+		TelegramBotToken:   getStr("HORUS_TELEGRAM_BOT_TOKEN", ""),
+		WebhookSecret:      getStr("HORUS_WEBHOOK_SECRET", ""),
+		LLMProvider:        strings.ToLower(getStr("HORUS_LLM_PROVIDER", "auto")),
+		LLMEndpoint:        getStr("HORUS_LLM_ENDPOINT", ""),
+		LLMModel:           getStr("HORUS_LLM_MODEL", "gpt-4o-mini"),
+		LLMAPIKey:          getStr("HORUS_LLM_API_KEY", ""),
+		VisionModel:        getStr("HORUS_VISION_MODEL", ""),
+		CFAPIToken:         getStr("HORUS_CF_API_TOKEN", ""),
+		CFAccountID:        getStr("HORUS_CF_ACCOUNT_ID", ""),
+		AlertMinScore:      getInt("HORUS_ALERT_MIN_SCORE", 50),
+		RegistrationOpen:   getBool("HORUS_REGISTRATION_OPEN", true),
 	}
+	c.NRDURLs = resolveNRDURLs(c.NRDURL)
 
 	if err := c.validate(); err != nil {
 		return nil, err
@@ -192,6 +221,25 @@ func isLoopbackHost(host string) bool {
 		return false // a non-IP hostname (e.g. a FQDN) is not loopback
 	}
 	return ip.IsLoopback()
+}
+
+func resolveNRDURLs(primary string) []string {
+	if raw := getStr("HORUS_NRD_URLS", ""); raw != "" {
+		var out []string
+		for _, part := range strings.Split(raw, ",") {
+			if u := strings.TrimSpace(part); u != "" {
+				out = append(out, u)
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+	}
+	urls := []string{primary}
+	if !strings.Contains(primary, "shreshta-labs") {
+		urls = append(urls, "https://raw.githubusercontent.com/shreshta-labs/newly-registered-domains/main/nrd-1w.csv")
+	}
+	return urls
 }
 
 func getStr(key, def string) string {

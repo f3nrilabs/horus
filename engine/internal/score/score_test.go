@@ -140,3 +140,57 @@ func TestBand(t *testing.T) {
 		}
 	}
 }
+
+func TestScoreNewSignalsAndParked(t *testing.T) {
+	// Same-day cert (TLSAgeDays == 0, HasCert == true) + MX + login + hotlink + fresh RDAP age.
+	phish := Score(Input{
+		Kind:             "substring",
+		Domain:           "f3nri-auth.com",
+		Keywords:         []string{"f3nri"},
+		DNSResolves:      true,
+		HTTPStatus:       200,
+		Title:            "Sign in",
+		HasCert:          true,
+		TLSAgeDays:       0,
+		HasMX:            true,
+		HasLoginForm:     true,
+		HotlinksOfficial: true,
+		HasDomainAge:     true,
+		DomainAgeDays:    3,
+		VisualSimilarity: 0.92,
+	})
+	if phish.Score < 85 || phish.Band != BandHigh {
+		t.Fatalf("expected high-risk score for enriched phishing candidate, got %d (%+v)", phish.Score, phish.Breakdown)
+	}
+
+	// Parked domain without login form or hotlinking gets -25 penalty.
+	parked := Score(Input{
+		Kind:        "substring",
+		Domain:      "f3nri-shop.com",
+		Keywords:    []string{"f3nri"},
+		DNSResolves: true,
+		HTTPStatus:  200,
+		IsParked:    true,
+	})
+	if parked.Score >= 30 {
+		t.Fatalf("expected parked penalty to suppress score, got %d (%+v)", parked.Score, parked.Breakdown)
+	}
+
+	// Long-established (5+ yr) unrelated domain without impersonation signals avoids high-alert noise.
+	legacy := Score(Input{
+		Kind:          "omission",
+		Domain:        "fnri.com",
+		Keywords:      []string{"f3nri"},
+		DNSResolves:   true,
+		HTTPStatus:    200,
+		Title:         "Food and Nutrition Research Institute",
+		HasCert:       true,
+		TLSAgeDays:    29,
+		HasMX:         true,
+		HasDomainAge:  true,
+		DomainAgeDays: 9786,
+	})
+	if legacy.Score >= 50 {
+		t.Fatalf("expected 26-year-old unrelated domain below alert threshold 50, got %d (%+v)", legacy.Score, legacy.Breakdown)
+	}
+}

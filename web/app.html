@@ -11,26 +11,26 @@
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261128">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261129f">
 </head>
 <body data-mode="boot">
   <a class="skip-link" href="#view">Skip to content</a>
 
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
     <defs>
-      <radialGradient id="i-eye-iris" cx="38%" cy="30%" r="72%">
+      <linearGradient id="i-eye-iris" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="#FFB25E"/>
         <stop offset="100%" stop-color="#FF6A3D"/>
-      </radialGradient>
+      </linearGradient>
     </defs>
     <symbol id="i-eye" viewBox="0 0 128 128">
-      <path d="M10 48C30 12 98 12 118 48" fill="none" stroke="#E8A33D" stroke-width="4.5" stroke-linecap="round"/>
-      <path d="M6 64C30 34 98 34 122 64" fill="none" stroke="#EDE6F2" stroke-width="4.5" stroke-linecap="round"/>
-      <path d="M6 64C30 94 98 94 122 64" fill="none" stroke="#EDE6F2" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M22 40C40 16 88 16 106 40" fill="none" stroke="#E8A33D" stroke-width="5" stroke-linecap="round"/>
+      <path d="M10 64C34 30 94 30 118 64C94 98 34 98 10 64Z" fill="none" stroke="#EDE6F2" stroke-width="5.5" stroke-linejoin="round"/>
       <circle cx="64" cy="64" r="22" fill="url(#i-eye-iris)"/>
+      <path d="M64 42.5V50M64 78V85.5M42.5 64H50M78 64H85.5" stroke="#0B0710" stroke-width="3.6" stroke-linecap="round"/>
       <circle cx="64" cy="64" r="8.5" fill="#0B0710"/>
-      <circle cx="57" cy="57" r="3.2" fill="#EDE6F2"/>
+      <circle cx="58" cy="58" r="2.8" fill="#EDE6F2"/>
     </symbol>
     <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/>
@@ -147,19 +147,11 @@
       </nav>
 
       <div class="sidebar-foot">
-        <div class="account">
-          <span class="account-label">Signed in as</span>
-          <span class="account-email" id="account-email">—</span>
-        </div>
         <button class="nav-link nav-button" id="logout-btn" type="button">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-logout"/></svg>
           <span>Sign out</span>
         </button>
         <div class="sidebar-links">
-          <a class="sidebar-product" href="index.html">
-            <span>Site</span>
-            <svg class="icon icon-12" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg>
-          </a>
           <a class="sidebar-product" href="https://f3nri.com" rel="noopener">
             <span>an f3nri product</span>
             <svg class="icon icon-12" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg>
@@ -175,17 +167,23 @@
         </button>
 
         <div class="topbar-title">
-          <span class="crumb mono" id="crumb">HORUS</span>
+          <span class="crumb" id="crumb">Horus</span>
+          <span class="crumb-sep" aria-hidden="true">/</span>
           <span class="page-title" id="page-title">Overview</span>
         </div>
 
         <div class="topbar-actions">
+          <div class="topbar-account">
+            <span class="account-email" id="account-email">&mdash;</span>
+            <span class="plan-badge" id="account-plan" hidden>free</span>
+          </div>
           <a class="topbar-link" href="index.html" aria-label="Open the product site">
             <span>Site</span>
             <svg class="icon icon-12" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg>
           </a>
-          <button class="icon-btn" id="refresh-btn" type="button" aria-label="Refresh data" title="Refresh data">
+          <button class="btn btn-ghost btn-xs topbar-refresh" id="refresh-btn" type="button" aria-label="Refresh data" title="Refresh data">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg>
+            <span class="refresh-label">Refresh</span>
           </button>
         </div>
       </header>
@@ -213,6 +211,6 @@
     </div>
   </noscript>
 
-  <script src="assets/js/app.js" defer></script>
+  <script src="assets/js/app.js?v=20261129f" defer></script>
 </body>
 </html>
