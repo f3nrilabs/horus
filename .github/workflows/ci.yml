@@ -1,0 +1,70 @@
+# .github/workflows/ci.yml for f3nrilabs/horus
+#
+# Engine checks on every pull request and every push to main:
+# gofmt on files changed in the PR, go vet, go test (with -race), and a build
+# with the same flags the VPS uses. The web/ app gets a JavaScript syntax check.
+# Nothing is deployed here (see deploy.yml).
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: engine/go.mod
+          cache-dependency-path: engine/go.sum
+
+      # Only files touched by the PR: some older files are not gofmt-clean yet.
+      - name: gofmt (changed files)
+        if: github.event_name == 'pull_request'
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          files=$(git diff --name-only --diff-filter=ACMR "$base"...HEAD -- . | grep '\.go$' | sed 's|^engine/||' || true)
+          [ -z "$files" ] && { echo "no Go files changed"; exit 0; }
+          bad=$(gofmt -l $files)
+          if [ -n "$bad" ]; then
+            echo "::error::not gofmt-clean:"; echo "$bad"; exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test -race -count=1 ./...
+
+      - name: build (VPS flags)
+        run: CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w" -o /tmp/horusd ./cmd/horusd
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: JavaScript syntax
+        run: for f in web/assets/js/*.js; do node --check "$f"; done
