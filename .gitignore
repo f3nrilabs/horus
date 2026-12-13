@@ -1,5 +1,6 @@
-# build artifacts
-horusd
+# build artifacts (anchored to files only: a bare `horusd` also ignored engine/cmd/horusd/)
+/horusd
+/engine/horusd
 horusd.exe
 engine/bin/
 *.test
