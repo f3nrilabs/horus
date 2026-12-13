@@ -92,7 +92,10 @@ func (s *Scanner) FinishScreenshot(ctx context.Context, domain, uuid string) (pa
 }
 
 func (s *Scanner) submit(ctx context.Context, domain string) (string, error) {
-	body, _ := json.Marshal(map[string]string{"url": "https://" + domain})
+	// Unlisted: the default visibility is Public, which would list every
+	// candidate a customer monitors (and so the brands they watch) in
+	// Cloudflare's public scan feed.
+	body, _ := json.Marshal(map[string]string{"url": "https://" + domain, "visibility": "Unlisted"})
 	u := fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/urlscanner/scan", s.accountID)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, bytes.NewReader(body))
 	if err != nil {

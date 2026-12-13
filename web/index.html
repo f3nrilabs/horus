@@ -191,7 +191,7 @@ Keep the proof.</h1>
         <h3 class="card__title">IOC export for the next step</h3>
         <div class="card__body"><p>Export a brand's findings as CSV or JSON for
         registrar abuse reports, UDRP filings and your own ticketing. Horus never
-        contacts third parties for you.</p></div>
+        files reports or contacts registrars and hosts for you.</p></div>
         <p class="card__meta">CSV · JSON · 90-day evidence</p>
       </article>
     </div>
@@ -216,8 +216,11 @@ Keep the proof.</h1>
         <summary>Where does the data live?</summary>
         <div class="answer">Findings and evidence stay in Horus's own SQLite
         database and evidence directory. Evidence is retained for 90 days, then
-        deleted. The service sends alerts to the channels you configure and
-        fetches public pages only.</div>
+        deleted. To check a candidate, Horus fetches its public page and looks it
+        up in DNS and RDAP. High-scoring candidates are screenshotted through
+        Cloudflare URL Scanner as unlisted scans, and, when AI triage is enabled,
+        the candidate's page title and a short text excerpt are sent to the
+        configured AI provider. Alerts go only to the channels you configure.</div>
       </details>
       <details>
         <summary>How fast are alerts?</summary>
@@ -229,14 +232,15 @@ Keep the proof.</h1>
       <details>
         <summary>Can I self-host it?</summary>
         <div class="answer">Yes. The engine is AGPL-3.0, a single static binary
-        with SQLite and no external services. The repository documents the
+        with SQLite. Screenshots (Cloudflare URL Scanner) and AI triage are
+        optional and off unless you configure them. The repository documents the
         environment variables and the systemd unit.</div>
       </details>
       <details>
         <summary>Does Horus take down sites or contact registrars?</summary>
-        <div class="answer">No. Horus never contacts third parties. You get the
-        evidence and the IOC export; filing with a registrar or hosting provider is
-        your decision and your process.</div>
+        <div class="answer">No. Horus never files reports or contacts registrars or
+        hosting providers. You get the evidence and the IOC export; filing is your
+        decision and your process.</div>
       </details>
       <details>
         <summary>What happens when I mark something benign?</summary>

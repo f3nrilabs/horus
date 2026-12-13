@@ -143,8 +143,10 @@ Public GET only. No WAF/Cloudflare bypass, no JS rendering in our fetcher,
 no form submissions, no credential probing, no port scans, no counter-
 measures. Honest UA with contact URL. DNS ≤ 10 QPS. Evidence (screenshots,
 HTML hashes) retained 90 days with timestamps. Users get IOC export (CSV/JSON)
-for registrar abuse / UDRP filings — Horus itself never contacts third
-parties.
+for registrar abuse / UDRP filings — Horus itself never files reports or
+contacts registrars and hosts. Verification does reach external services:
+RDAP, Cloudflare URL Scanner (unlisted scans) and, when enabled, the AI
+triage provider (page title + short text excerpt).
 
 ## 9. Repo layout (GitHub: f3nrilabs/horus)
 
