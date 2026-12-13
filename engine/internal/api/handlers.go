@@ -689,11 +689,13 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 	candidates24h, _ := s.store.CountCandidates24h(u.ID, since24h())
 	confirmed, _ := s.store.CountConfirmed(u.ID)
 	lastScan, _ := s.store.LastScanAt()
+	lastStatus, _ := s.store.LastScanStatus()
 	writeJSON(w, http.StatusOK, map[string]any{
-		"brands":          brands,
-		"candidates_24h":  candidates24h,
-		"confirmed_total": confirmed,
-		"last_scan_at":    lastScan,
+		"brands":           brands,
+		"candidates_24h":   candidates24h,
+		"confirmed_total":  confirmed,
+		"last_scan_at":     lastScan,
+		"last_scan_status": lastStatus,
 	})
 }
 
@@ -702,12 +704,14 @@ func (s *Server) handlePublicStats(w http.ResponseWriter, r *http.Request) {
 	seen, _ := s.store.CountCandidatesAll()
 	alerted, _ := s.store.CountAlertedAll()
 	lastScan, _ := s.store.LastScanAt()
+	lastStatus, _ := s.store.LastScanStatus()
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	writeJSON(w, http.StatusOK, map[string]any{
 		"monitored_brands": monitored,
 		"candidates_seen":  seen,
 		"alerts_sent":      alerted,
 		"last_scan_at":     lastScan,
+		"last_scan_status": lastStatus,
 	})
 }
 

@@ -1215,7 +1215,16 @@
       : (brandsR.status === 'fulfilled' ? brands.length : null);
     var lastScan = stats ? stats.last_scan_at : null;
     var scanValue = lastScan ? esc(fmtShort(lastScan)) : (stats ? 'Not yet' : '\u2014');
-    var scanSub = lastScan ? 'UTC \u00b7 last recorded scan' : (stats ? 'No scan recorded yet' : 'stats unavailable');
+    var scanStatus = stats ? stats.last_scan_status : '';
+    var SCAN_STATUS_TEXT = {
+      ok: 'all sources ok',
+      partial: 'a source failed',
+      error: 'collection failed',
+      idle: 'no active brands'
+    };
+    var scanSub = lastScan
+      ? 'UTC \u00b7 ' + (SCAN_STATUS_TEXT[scanStatus] || 'last recorded scan')
+      : (stats ? 'No scan recorded yet' : 'stats unavailable');
 
     var sub = lastScan
       ? 'Last recorded scan: ' + esc(fmtDate(lastScan)) + '.'
@@ -1231,6 +1240,13 @@
       '</div>';
 
     var warn = '';
+    if (scanStatus === 'partial' || scanStatus === 'error') {
+      warn = banner('warn', scanStatus === 'error'
+        ? 'The last scan collected nothing: every source failed. Findings may be out of date.'
+        : 'The last scan was incomplete: one source failed. Some lookalikes may be missing.');
+    } else if (scanStatus === 'idle') {
+      warn = banner('warn', 'No brand is active, so Horus is not scanning. Activate a brand to start monitoring.');
+    }
     if (failures.length) {
       var messages = [];
       failures.forEach(function (e) {
