@@ -16,6 +16,7 @@ type BrandFilter struct {
 	Keyword    map[string]bool   // keyword set
 	Official   map[string]bool   // official domains (full, lowercase)
 	PermSet    map[string]string // SLD-level permutation label (Unicode + Punycode) -> kind
+	fuzzy      []fuzzyKeyword    // keywords prepared for fuzzy matching (fuzzy.go)
 }
 
 // NewBrandFilter builds a filter for one brand. keywords and officialDomains
@@ -54,6 +55,11 @@ func NewBrandFilter(id int64, keywords, officialDomains []string, exclusions ...
 	}
 	if f.SLD == "" && len(f.Keywords) > 0 {
 		f.SLD = f.Keywords[0]
+	}
+	for _, k := range f.Keywords {
+		if fk, ok := newFuzzyKeyword(k); ok {
+			f.fuzzy = append(f.fuzzy, fk)
+		}
 	}
 	// Build the permutation match set from every keyword (both Unicode and
 	// Punycode labels so xn-- homoglyphs from CT/NRD match directly).
@@ -142,5 +148,7 @@ func (f *BrandFilter) Classify(domain string) (kind string, ok bool) {
 			return KindSubstring, true
 		}
 	}
-	return "", false
+	// Lookalikes the single-edit permutation set cannot express: ASCII and
+	// Unicode confusables, hyphenation, typos, brand lookalike + extra words.
+	return f.fuzzyClassify(unicodeDom)
 }
