@@ -27,6 +27,9 @@ var kindWeight = map[string]int{
 	"homoglyph":     30,
 	"bitsquat":      22,
 	"transposition": 20,
+	"typo":          18, // keyboard-neighbour / one-letter replacement (collect/fuzzy.go)
+	"hyphenation":   16, // brand split by hyphens: ak-bank
+	"combosquat":    14, // brand lookalike plus bait words: qaranti-giris
 	"omission":      16,
 	"vowelswap":     16,
 	"repetition":    14,

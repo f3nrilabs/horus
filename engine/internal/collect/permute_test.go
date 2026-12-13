@@ -117,7 +117,8 @@ func TestBrandFilterClassify(t *testing.T) {
 		{"f3rni.com", KindTransposition, true},
 		{"f3nri.evil.com", KindSubdomain, true}, // brand as subdomain of another domain
 		{"secure-f3nri.com", KindSubstring, true},
-		{"fenri.com", "", false}, // not a keyword and not a permutation
+		{"fenri.com", KindHomoglyph, true}, // reads as f3nri (3 for e): visual lookalike
+		{"fenry.com", "", false},           // one letter off a five-letter brand AND a digit swap: too far
 		{"zzzzzz.com", "", false},
 	}
 
