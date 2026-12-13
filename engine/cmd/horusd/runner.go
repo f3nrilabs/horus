@@ -454,14 +454,20 @@ func (r *Runner) verifyScoreAlert(ctx context.Context, brands []store.Brand) (ve
 				if verdict.Confidence >= 0.70 {
 					vLower := strings.ToLower(strings.TrimSpace(verdict.Verdict))
 					if !verdict.Impersonates && (vLower == "unrelated" || vLower == "parked") {
-						sc.Breakdown["ai_fp_penalty"] = -35
-						sc.Score -= 35
-						if sc.Score < 0 {
-							sc.Score = 0
+						if reason := aiDiscountBlocked(res); reason != "" {
+							// Page text is attacker-controlled: an "unrelated"
+							// verdict cannot outweigh hard evidence.
+							sc.Breakdown["ai_fp_penalty_skipped"] = reason
+						} else {
+							sc.Breakdown["ai_fp_penalty"] = -35
+							sc.Score -= 35
+							if sc.Score < 0 {
+								sc.Score = 0
+							}
+							sc.Band = score.Band(sc.Score)
+							sc.Breakdown["total"] = sc.Score
+							sc.Breakdown["band"] = sc.Band
 						}
-						sc.Band = score.Band(sc.Score)
-						sc.Breakdown["total"] = sc.Score
-						sc.Breakdown["band"] = sc.Band
 					} else if verdict.Impersonates && (vLower == "phishing" || vLower == "suspicious") {
 						sc.Breakdown["ai_boost"] = 12
 						sc.Score += 12
@@ -492,6 +498,20 @@ func (r *Runner) verifyScoreAlert(ctx context.Context, brands []store.Brand) (ve
 		}
 	}
 	return
+}
+
+// aiDiscountBlocked returns why an "unrelated"/"parked" AI verdict may not
+// lower the score of this page, or "" when it may. The model reads text the
+// domain owner wrote, so a phishing kit can talk it into "unrelated"; hard
+// signals that do not depend on that text win.
+func aiDiscountBlocked(res verify.Result) string {
+	switch {
+	case res.HasLoginForm:
+		return "login form on page"
+	case res.HotlinksOfficial:
+		return "page loads assets from the official domain"
+	}
+	return ""
 }
 
 func buildSignalDigest(res verify.Result) string {
