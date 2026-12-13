@@ -527,6 +527,19 @@ func (s *Store) LastScanAt() (string, error) {
 	return ts.String, nil
 }
 
+// LastScanStatus returns the status of the latest finished scan run
+// ("ok", "partial", "error", "idle"), or "" if none has finished.
+func (s *Store) LastScanStatus() (string, error) {
+	var st sql.NullString
+	err := s.db.QueryRow(
+		`SELECT status FROM scan_runs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC, id DESC LIMIT 1`,
+	).Scan(&st)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", fmt.Errorf("store: last scan status: %w", err)
+	}
+	return st.String, nil
+}
+
 // ---- stats ----
 
 // BrandStats returns the candidate total and per-status counts for a brand.

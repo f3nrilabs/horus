@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -48,13 +50,25 @@ func newRunner(cfg *config.Config, st *store.Store, al *alert.Dispatcher, log *s
 	}
 }
 
+// Scan run statuses stored in scan_runs.status.
+const (
+	scanOK      = "ok"      // every requested collector ran without error
+	scanPartial = "partial" // at least one collector failed, at least one worked
+	scanError   = "error"   // every requested collector failed, or setup failed
+	scanIdle    = "idle"    // nothing to do: no active brands
+)
+
 // Run executes a single scan of the given kind ("ct", "nrd", or "full").
+//
+// A collector failure no longer disappears into a warning: the run is stored
+// as "partial" or "error" with the reason in detail.errors, logged at error
+// level, and surfaced through the stats endpoints.
 func (r *Runner) Run(ctx context.Context, kind string) error {
 	runID, err := r.st.StartScanRun(kind, now())
 	if err != nil {
 		return err
 	}
-	status := "ok"
+	status := scanOK
 	detail := ""
 	defer func() {
 		_ = r.st.FinishScanRun(runID, status, detail, now())
@@ -63,11 +77,11 @@ func (r *Runner) Run(ctx context.Context, kind string) error {
 	start := time.Now()
 	brands, err := r.st.ListAllActiveBrands()
 	if err != nil {
-		status, detail = "error", err.Error()
+		status, detail = scanError, err.Error()
 		return err
 	}
 	if len(brands) == 0 {
-		detail = "no active brands"
+		status, detail = scanIdle, "no active brands"
 		r.log.Info("scan: no active brands", "kind", kind)
 		return nil
 	}
@@ -78,32 +92,55 @@ func (r *Runner) Run(ctx context.Context, kind string) error {
 	}
 	allowlist, err := r.st.ListAllowlist()
 	if err != nil {
-		status, detail = "error", err.Error()
+		status, detail = scanError, err.Error()
 		return err
 	}
 
 	inserted := 0
+	requested, failed := 0, 0
+	collectErrs := map[string]string{}
 	if kind == "ct" || kind == "full" {
-		if n, err := r.collectCT(ctx, brands, filters, allowlist); err != nil {
-			r.log.Warn("ct collection failed", "err", err)
-		} else {
-			inserted += n
+		requested++
+		n, err := r.collectCT(ctx, brands, filters, allowlist)
+		inserted += n
+		if err != nil {
+			failed++
+			collectErrs["ct"] = err.Error()
+			r.log.Error("ct collection failed", "err", err, "inserted_before_failure", n)
 		}
 	}
 	if kind == "nrd" || kind == "full" {
-		if n, err := r.collectNRD(ctx, filters, allowlist); err != nil {
-			r.log.Warn("nrd collection failed", "err", err)
-		} else {
-			inserted += n
+		requested++
+		n, err := r.collectNRD(ctx, filters, allowlist)
+		inserted += n
+		if err != nil {
+			failed++
+			collectErrs["nrd"] = err.Error()
+			r.log.Error("nrd collection failed", "err", err)
 		}
+	}
+	switch {
+	case failed == 0:
+		status = scanOK
+	case failed < requested:
+		status = scanPartial
+	default:
+		status = scanError
 	}
 
 	verified, scored, alerted := r.verifyScoreAlert(ctx, brands)
 	r.cleanupRetention()
 
-	detail = fmt.Sprintf(`{"inserted":%d,"verified":%d,"scored":%d,"alerted":%d}`, inserted, verified, scored, alerted)
+	d := map[string]any{"inserted": inserted, "verified": verified, "scored": scored, "alerted": alerted}
+	if len(collectErrs) > 0 {
+		d["errors"] = collectErrs
+	}
+	if b, err := json.Marshal(d); err == nil {
+		detail = string(b)
+	}
 	r.log.Info("scan complete",
 		"kind", kind,
+		"status", status,
 		"inserted", inserted,
 		"verified", verified,
 		"scored", scored,
@@ -116,9 +153,14 @@ func (r *Runner) Run(ctx context.Context, kind string) error {
 // collectCT polls crt.sh for each brand keyword, filters to domains with
 // active DNS or MX records so dead historical certs never clutter findings,
 // and upserts resolving lookalike domains as candidates.
-func (r *Runner) collectCT(ctx context.Context, brands []store.Brand, filters map[int64]*collect.BrandFilter, allowlist map[int64]map[string]bool) (int, error) {
+func (r *Runner) collectCT(ctx context.Context, brands []store.Brand, filters map[int64]*collect.BrandFilter, allowlist map[int64]map[string]bool) (count int, err error) {
 	ts := now()
-	count := 0
+	var queryErrs []error
+	defer func() {
+		if err == nil && len(queryErrs) > 0 {
+			err = errors.Join(queryErrs...)
+		}
+	}()
 	type ctMatch struct {
 		dom    string
 		kind   string
@@ -131,7 +173,10 @@ func (r *Runner) collectCT(ctx context.Context, brands []store.Brand, filters ma
 		for _, kw := range f.Keywords {
 			entries, err := r.crt.Query(ctx, b.ID, kw)
 			if err != nil {
-				return count, err
+				// One failing keyword must not silence every other brand:
+				// remember it and keep going.
+				queryErrs = append(queryErrs, fmt.Errorf("crt.sh %q: %w", kw, err))
+				continue
 			}
 			for _, e := range entries {
 				for _, dom := range entryDomains(e) {

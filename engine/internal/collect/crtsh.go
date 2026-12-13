@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 )
@@ -57,6 +58,14 @@ func NewCRTClient() *CRTClient {
 		http:  &http.Client{Timeout: 45 * time.Second},
 		cache: make(map[string]crtCacheEntry),
 	}
+}
+
+// NewCRTClientWithBase returns a client polling a crt.sh-compatible endpoint
+// at base (tests point it at an httptest server).
+func NewCRTClientWithBase(base string) *CRTClient {
+	c := NewCRTClient()
+	c.base = strings.TrimSuffix(base, "/")
+	return c
 }
 
 // hourBucket returns the current UTC hour bucket used as the cache boundary.
