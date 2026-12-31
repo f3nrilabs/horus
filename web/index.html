@@ -5,23 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Horus — brand impersonation monitor · f3nri</title>
   <meta name="description" content="Horus watches certificate transparency logs and newly registered domains, verifies every candidate live, and scores it against one deterministic matrix — with the evidence attached.">
-  <meta name="theme-color" content="#0b0710">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/site.css?v=20261129">
+  <link rel="stylesheet" href="assets/css/site.css?v=20261231b">
 </head>
 <body>
 
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-header">
-  <nav class="bar" aria-label="Main" data-spectrum>
-    <span class="spectrum" aria-hidden="true"><span class="spectrum__glow"></span></span>
-    <a class="home" href="/" aria-label="Horus home">
+  <nav class="bar" aria-label="Main">
+    <a class="home horus-lockup" href="/" aria-label="Horus by F3NRI home">
       <img src="assets/img/eye.svg" alt="" width="28" height="28">
-      <span class="wordmark wordmark--sm" aria-label="horus"><span aria-hidden="true">horus<span class="wordmark__cursor">_</span></span></span>
+      <span class="horus-lockup__sep" aria-hidden="true"></span>
+      <span class="horus-lockup__word" aria-hidden="true">HORUS<span class="horus-lockup__sq"></span></span>
+      <span class="horus-lockup__by" aria-hidden="true">by F3NRI</span>
     </a>
     <ul class="links">
       <li><a href="#how">How it works</a></li>
@@ -48,11 +51,10 @@
 
   <!-- hero -->
   <section class="hero grain">
-    <img class="hero__bg" src="assets/img/horus-1920.webp"
-         srcset="assets/img/horus-960.webp 960w, assets/img/horus-1920.webp 1920w"
-         sizes="100vw" alt="" width="1920" height="1080" fetchpriority="high" decoding="async">
+    <img class="hero__bg" src="assets/img/horus-hero-bg.png"
+         alt="" width="1920" height="1080" fetchpriority="high" decoding="async">
     <div class="hero__content">
-      <span class="pill"><span class="pill__dot" aria-hidden="true"></span>product 01 · brand impersonation monitor · closed beta</span>
+      <span class="pill"><span class="pill__dot" aria-hidden="true"></span>product 01 · brand impersonation monitor · in development</span>
       <h1 class="hero__title hero__title--display">Watch the lookalikes.
 Keep the proof.</h1>
       <div class="hero__row">
@@ -65,6 +67,9 @@ Keep the proof.</h1>
           <a class="btn btn--primary btn--md" href="/app.html">Open the dashboard</a>
           <a class="btn btn--ghost btn--md" href="#how">How it works</a>
         </div>
+      </div>
+      <div class="hero__showcase">
+        <img src="assets/img/horus-showcase.jpg" alt="Horus brand impersonation monitoring dashboard on a matte-black laptop and phone" width="1280" height="720" loading="eager" decoding="async">
       </div>
     </div>
   </section>
@@ -116,7 +121,7 @@ Keep the proof.</h1>
   <!-- evidence block -->
   <div class="block-wrap" id="evidence">
     <section class="block grain" aria-labelledby="evidence-title">
-      <img class="block__bg" src="assets/img/dark-1920.webp" alt="" width="1920" height="1080" loading="lazy" decoding="async">
+      <img class="block__bg" src="assets/img/horus-dot-bg.png" alt="" width="1920" height="1080" loading="lazy" decoding="async">
       <div class="block__content">
         <div class="block__head">
           <span class="pill"><span class="pill__dot" aria-hidden="true"></span>evidence · not a black box</span>
@@ -254,7 +259,7 @@ Keep the proof.</h1>
   <!-- cta -->
   <div class="block-wrap">
     <section class="block grain block--center" aria-labelledby="cta-title">
-      <img class="block__bg" src="assets/img/dark-1920.webp" alt="" width="1920" height="1080" loading="lazy" decoding="async">
+      <img class="block__bg" src="assets/img/horus-dot-bg.png" alt="" width="1920" height="1080" loading="lazy" decoding="async">
       <div class="block__content">
         <h2 class="cta__title" id="cta-title">Access is limited.</h2>
         <p class="cta__lead">Horus is in a closed beta. Accounts are granted by
@@ -304,10 +309,10 @@ Keep the proof.</h1>
       </div>
     </nav>
     <div class="giant" aria-hidden="true">
-      <span class="wordmark wordmark--giant wordmark--ghost">horus<span class="wordmark__cursor">_</span></span>
+      <img class="footer-f3nri-wm" src="assets/img/f3nri-wordmark-dark.png" alt="" width="1600" height="400" loading="lazy">
     </div>
     <div class="legal">
-      <span>an f3nri product · © 2026 f3nri</span>
+      <span class="legal__brand"><img src="assets/img/f3nri-hyena-nav.png" alt="" width="48" height="24"> an f3nri product · © 2026 f3nri</span>
       <span class="tagline">research · tools · intel</span>
     </div>
   </div>
